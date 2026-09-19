@@ -663,14 +663,19 @@ class TerminalViewState extends State<TerminalView> {
     }
 
     // Check shortcuts BEFORE Kitty mode, so copy/paste/select-all work
-    // regardless of Kitty keyboard protocol state.
-    // ignore: invalid_use_of_protected_member
-    final shortcutResult = _shortcutManager.handleKeypress(
-      focusNode.context!,
-      event,
-    );
-    if (shortcutResult != KeyEventResult.ignored) {
-      return shortcutResult;
+    // regardless of Kitty keyboard protocol state. This mirrors the
+    // framework's own Shortcuts widget (_ShortcutsState._handleOnKeyEvent),
+    // which null-checks the node context before invoking the manager.
+    final shortcutContext = focusNode.context;
+    if (shortcutContext != null) {
+      // ignore: invalid_use_of_protected_member
+      final shortcutResult = _shortcutManager.handleKeypress(
+        shortcutContext,
+        event,
+      );
+      if (shortcutResult != KeyEventResult.ignored) {
+        return shortcutResult;
+      }
     }
 
     // Intercept with Kitty keyboard protocol if enabled
