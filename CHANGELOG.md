@@ -1,3 +1,15 @@
+## [1.5.9] - 2026-09-18
+
+### Bug Fixes
+
+- **`graphicsCommandEnd` signature corrected to `Future<void>`**: The `EscapeHandler.graphicsCommandEnd()` method was declared as `void` but both `Terminal` and `TerminalDebugger` implemented it as `Future<void> async` (image decoding is inherently asynchronous). The parser was calling it synchronously without `unawaited`, risking unhandled async exceptions. Updated the handler interface, parser call site, and regenerated mocks. — `lib/src/core/escape/handler.dart`, `lib/src/core/escape/parser.dart`
+
+### Tests
+
+- **Golden files updated for Flutter 3.44**: The `colors.png` golden was severely stale (6 colors vs 994 in current rendering). All four golden tests (`colors`, `htop_80x25_3s`, `text_scale_factor@1x`, `text_scale_factor@2x`) regenerated against current Flutter 3.44.4 rendering. — `test/src/_goldens/*`
+
+---
+
 ## [1.5.8] - 2026-09-17
 
 ### Bug Fixes
