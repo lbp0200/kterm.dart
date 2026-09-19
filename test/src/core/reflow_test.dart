@@ -93,4 +93,80 @@ void main() {
       expect(terminal.buffer.lines[i].length, 13);
     }
   });
+
+  test('reflow() is a no-op when width does not change', () {
+    final terminal = Terminal();
+
+    terminal.write('hello world');
+    terminal.resize(80, 10);
+    final textBefore = terminal.buffer.getText();
+
+    // Resize to same width — should not change anything
+    terminal.resize(80, 10);
+    expect(terminal.buffer.getText(), equals(textBefore));
+    expect(terminal.buffer.lines[0].toString(), 'hello world');
+  });
+
+  test('reflow() handles 1-column terminal', () {
+    final terminal = Terminal();
+
+    terminal.write('hello');
+    terminal.resize(1, 10);
+
+    expect(terminal.buffer.lines[0].toString(), 'h');
+    expect(terminal.buffer.lines[1].toString(), 'e');
+    expect(terminal.buffer.lines[2].toString(), 'l');
+    expect(terminal.buffer.lines[3].toString(), 'l');
+    expect(terminal.buffer.lines[4].toString(), 'o');
+  });
+
+  test('reflow() merges multiple logical lines on widening', () {
+    final terminal = Terminal();
+
+    // Two separate logical lines (use CRLF so cursor starts at col 0)
+    terminal.write('hello\r\nworld');
+    // Now shrink so "hello" wraps
+    terminal.resize(3, 10);
+    expect(terminal.buffer.lines[0].toString(), 'hel');
+    expect(terminal.buffer.lines[1].toString(), 'lo');
+    expect(terminal.buffer.lines[1].isWrapped, isTrue);
+    expect(terminal.buffer.lines[2].toString(), 'wor');
+    expect(terminal.buffer.lines[2].isWrapped, isFalse);
+
+    // Widen enough to merge everything
+    terminal.resize(15, 10);
+    expect(terminal.buffer.lines[0].toString(), 'hello');
+    expect(terminal.buffer.lines[1].toString(), 'world');
+    expect(terminal.buffer.lines[0].isWrapped, isFalse);
+    expect(terminal.buffer.lines[1].isWrapped, isFalse);
+  });
+
+  test('reflow() handles wide character at exact boundary', () {
+    final terminal = Terminal();
+
+    // 5 CJK chars = 10 cells. Resize to 10 cols should fit all on one line.
+    terminal.write('床前明月光');
+    terminal.resize(10, 10);
+    expect(terminal.buffer.lines[0].toString(), '床前明月光');
+
+    // Resize to 9 cols: "床前明月" = 8 cells, "光" starts new line
+    terminal.resize(9, 10);
+    expect(terminal.buffer.lines[0].toString(), '床前明月');
+    expect(terminal.buffer.lines[1].toString(), '光');
+  });
+
+  test('reflow() preserves content across multiple resizes', () {
+    final terminal = Terminal();
+
+    final text = 'The quick brown fox jumps over the lazy dog';
+    terminal.write(text);
+
+    // Cycle through various widths
+    for (final w in [80, 40, 20, 10, 5, 1, 5, 10, 20, 40, 80]) {
+      terminal.resize(w, 10);
+    }
+
+    // After final resize to 80, original text should be intact
+    expect(terminal.buffer.lines[0].toString(), text);
+  });
 }

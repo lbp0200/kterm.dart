@@ -66,6 +66,28 @@ void main() {
         expect(charset.translate(0x5f), equals(0x00A0));
       });
     });
+
+    group('reset', () {
+      test('clears all designations and selects G0', () {
+        charset.designate(0, '0'.codeUnitAt(0)); // G0 = decSpecGraphics
+        charset.designate(1, '0'.codeUnitAt(0)); // G1 = decSpecGraphics
+        charset.use(1);
+        expect(charset.translate(0x5f), equals(0x00A0));
+
+        charset.reset();
+
+        // G0 and G1 both back to ASCII
+        expect(charset.translate(0x5f), equals(0x5f));
+        expect(charset.translate(65), equals(65));
+      });
+
+      test('can designate again after reset', () {
+        charset.designate(0, '0'.codeUnitAt(0));
+        charset.reset();
+        charset.designate(0, '0'.codeUnitAt(0));
+        expect(charset.translate(0x5f), equals(0x00A0));
+      });
+    });
   });
 
   group('asciiTranslator', () {
