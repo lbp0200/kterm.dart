@@ -104,3 +104,6 @@ test/src/failures/
 
 # Local tool configs
 reasonix.toml
+
+# Agent goal runtime (per-turn scaffolding, never committed)
+.pi/
