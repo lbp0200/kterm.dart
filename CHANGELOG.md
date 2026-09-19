@@ -1,3 +1,20 @@
+## [Unreleased]
+
+### Bug Fixes
+
+- **Null-check `focusNode.context` before shortcut dispatch**: `TerminalViewState._handleKeyEvent` force-unwrapped `focusNode.context!` before calling `ShortcutManager.handleKeypress`; a detached node could crash key handling. Now mirrors the framework's own `Shortcuts` widget null-check, and documents why the protected-member call follows the framework pattern. — `lib/src/terminal_view.dart`
+
+### Chores
+
+- **Dependencies**: `image 4.9.2 → 4.10.1` (minor). Verified with analyze + graphics/kitty tests + full suite. — `pubspec.lock`, `example/pubspec.lock`
+
+### Tests
+
+- **Input handler coverage**: `CascadeInputHandler` ordering/decline/empty-chain, `CtrlInputHandler` range + modifier guards, `AltInputHandler` macOS guard, and all 8 `insertModifiers` SGR codes. — `test/src/core/input/handler_test.dart`
+- **Charset/tab/reflow gaps**: `Charset.reset()`, `TabStops.setAt/clearAt/clearAll/reset` bounds safety, and reflow edge cases (no-op same-width, 1-column, multi-line merge, wide-char boundary, resize cycles). — `test/src/core/charset_test.dart`, `test/src/core/tabs_test.dart`, `test/src/core/reflow_test.dart`
+
+---
+
 ## [1.5.9] - 2026-09-18
 
 ### Bug Fixes
