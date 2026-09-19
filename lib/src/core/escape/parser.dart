@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert' show Base64Decoder;
 
 import 'package:kterm/src/core/color.dart';
@@ -1357,7 +1358,7 @@ class EscapeParser {
       return true;
     }
 
-    handler.graphicsCommandEnd();
+    unawaited(handler.graphicsCommandEnd());
     return true;
   }
 

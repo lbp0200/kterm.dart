@@ -838,6 +838,24 @@ class MockTerminal extends _i1.Mock implements _i16.Terminal {
       );
 
   @override
+  void fullReset() => super.noSuchMethod(
+        Invocation.method(
+          #fullReset,
+          [],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void softReset() => super.noSuchMethod(
+        Invocation.method(
+          #softReset,
+          [],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   void unknownEscape(int? char) => super.noSuchMethod(
         Invocation.method(
           #unknownEscape,

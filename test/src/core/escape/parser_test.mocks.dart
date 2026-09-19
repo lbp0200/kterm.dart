@@ -3,6 +3,8 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'dart:async' as _i4;
+
 import 'package:kterm/src/core/escape/handler.dart' as _i2;
 import 'package:kterm/src/core/mouse/mode.dart' as _i3;
 import 'package:mockito/mockito.dart' as _i1;
@@ -182,6 +184,24 @@ class MockEscapeHandler extends _i1.Mock implements _i2.EscapeHandler {
             charset,
             name,
           ],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void fullReset() => super.noSuchMethod(
+        Invocation.method(
+          #fullReset,
+          [],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void softReset() => super.noSuchMethod(
+        Invocation.method(
+          #softReset,
+          [],
         ),
         returnValueForMissingStub: null,
       );
@@ -1059,13 +1079,14 @@ class MockEscapeHandler extends _i1.Mock implements _i2.EscapeHandler {
       );
 
   @override
-  void graphicsCommandEnd() => super.noSuchMethod(
+  _i4.Future<void> graphicsCommandEnd() => (super.noSuchMethod(
         Invocation.method(
           #graphicsCommandEnd,
           [],
         ),
-        returnValueForMissingStub: null,
-      );
+        returnValue: _i4.Future<void>.value(),
+        returnValueForMissingStub: _i4.Future<void>.value(),
+      ) as _i4.Future<void>);
 
   @override
   void setTitle(String? name) => super.noSuchMethod(

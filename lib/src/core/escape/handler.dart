@@ -378,7 +378,7 @@ abstract class EscapeHandler {
   void graphicsDataChunk(List<int> data);
 
   /// Finish the in-flight graphics command.
-  void graphicsCommandEnd();
+  Future<void> graphicsCommandEnd();
 
   /* OSC */
 
