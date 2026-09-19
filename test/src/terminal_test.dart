@@ -922,6 +922,31 @@ void main() {
       expect(data, ['C']);
     });
   });
+
+  // Regression tests for the monkey-found eraseRange(0, 0) crash:
+  // with the cursor at column 0, EL 1 / ED 1 passed end == 0 and
+  // getWidth(end - 1) threw a RangeError. Fixed by the end > 0 guard
+  // in BufferLine.eraseRange.
+  group('erase at column 0', () {
+    test('EL 1 (erase line left) at origin does not crash', () {
+      final terminal = Terminal();
+      terminal.write('\x1b[1K');
+      expect(terminal.buffer.lines.length, greaterThan(0));
+    });
+
+    test('ED 1 (erase display above) at origin does not crash', () {
+      final terminal = Terminal();
+      terminal.write('\x1b[1J');
+      expect(terminal.buffer.lines.length, greaterThan(0));
+    });
+
+    test('EL 1 with cursor mid-line erases to cursor', () {
+      final terminal = Terminal();
+      terminal.write('hello');
+      terminal.write('\x1b[1K');
+      expect(terminal.buffer.lines[0].toString().trim(), isEmpty);
+    });
+  });
 }
 
 class _TestInputHandler implements TerminalInputHandler {
