@@ -363,4 +363,91 @@ void main() {
       }
     });
   });
+
+  // ─── Chunk-split fuzz (pty-style arbitrary boundaries) ───────────────
+  //
+  // PTY output splits at arbitrary byte boundaries, so escape sequences
+  // routinely arrive in pieces. These tests feed escape-heavy streams in
+  // random-sized chunks to verify split sequences never leak as literal
+  // text and never crash (regression area of the write() fast-path
+  // hasPending guard).
+
+  group('chunk-split fuzz', () {
+    // Builds one deterministic escape-heavy payload mixing SGR, cursor
+    // movement, OSC, kitty sequences and plain text.
+    String buildPayload(Random rng, int units) {
+      final buf = StringBuffer();
+      for (int i = 0; i < units; i++) {
+        switch (rng.nextInt(8)) {
+          case 0:
+            buf.write('\x1b[${rng.nextInt(108)}mtext$i');
+          case 1:
+            buf.write('\x1b[${rng.nextInt(24) + 1};${rng.nextInt(80) + 1}H');
+          case 2:
+            buf.write('\x1b]0;title $i\x07');
+          case 3:
+            buf.write('\x1b[>1u\x1b[>+${rng.nextInt(8)}u');
+          case 4:
+            buf.write('plain-$i ');
+          case 5:
+            buf.write('\x1b[${rng.nextInt(5) + 1}J');
+          case 6:
+            buf.write('\x1b[!p\x1bc');
+          default:
+            buf.write('\x1b[38;5;${rng.nextInt(256)}mC$i\x1b[0m');
+        }
+      }
+      return buf.toString();
+    }
+
+    void writeInChunks(Terminal terminal, Random rng, String payload) {
+      var pos = 0;
+      while (pos < payload.length) {
+        // Chunk sizes 1-7 force splits inside ESC, CSI params and OSC bodies.
+        final size = rng.nextInt(7) + 1;
+        final end = (pos + size < payload.length) ? pos + size : payload.length;
+        terminal.write(payload.substring(pos, end));
+        pos = end;
+      }
+    }
+
+    test('escape stream in 1-7 char chunks (no crash, seed=7)', () {
+      final rng = Random(7);
+      final terminal = Terminal();
+      writeInChunks(terminal, rng, buildPayload(rng, 3000));
+      expect(terminal.buffer.lines.length, greaterThan(0));
+      expect(terminal.buffer.cursorX, greaterThanOrEqualTo(0));
+    });
+
+    test('escape stream in 1-7 char chunks (no crash, seed=2026)', () {
+      final rng = Random(2026);
+      final terminal = Terminal();
+      writeInChunks(terminal, rng, buildPayload(rng, 3000));
+      expect(terminal.buffer.lines.length, greaterThan(0));
+      expect(terminal.buffer.cursorX, greaterThanOrEqualTo(0));
+    });
+
+    test('split writes equal one-shot write', () {
+      final rng = Random(99);
+      final payload = buildPayload(rng, 500);
+      final whole = Terminal()..write(payload);
+      final chunked = Terminal();
+      writeInChunks(chunked, Random(99), payload);
+      expect(chunked.buffer.getText(), equals(whole.buffer.getText()));
+    });
+
+    test('wide chars split mid-sequence (no crash)', () {
+      final rng = Random(13);
+      final terminal = Terminal();
+      const wide = '床前明月光疑是地上霜🌍🌎🌏';
+      final buf = StringBuffer();
+      for (int i = 0; i < 400; i++) {
+        buf.write('\x1b[${31 + i % 7}m');
+        buf.write(wide[i % wide.length]);
+      }
+      buf.write('\x1b[0m');
+      writeInChunks(terminal, rng, buf.toString());
+      expect(terminal.buffer.lines.length, greaterThan(0));
+    });
+  });
 }

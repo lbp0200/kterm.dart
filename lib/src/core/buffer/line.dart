@@ -200,8 +200,11 @@ class BufferLine with IndexedItem {
       eraseCell(start - 1, style);
     }
 
-    // reset cell one to the right if end is second cell of a wide char
-    if (end < _length && getWidth(end - 1) == 2) {
+    // reset cell one to the right if end is second cell of a wide char.
+    // The end > 0 guard matters: erasing to column 0 (e.g. EL 1 / ED 1
+    // with the cursor at column 0) passes end == 0, and getWidth(-1)
+    // would throw a RangeError.
+    if (end > 0 && end < _length && getWidth(end - 1) == 2) {
       eraseCell(end - 1, style);
     }
 
