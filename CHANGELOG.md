@@ -1,8 +1,9 @@
-## [Unreleased]
+## [1.5.10] - 2026-09-20
 
 ### Bug Fixes
 
 - **Null-check `focusNode.context` before shortcut dispatch**: `TerminalViewState._handleKeyEvent` force-unwrapped `focusNode.context!` before calling `ShortcutManager.handleKeypress`; a detached node could crash key handling. Now mirrors the framework's own `Shortcuts` widget null-check, and documents why the protected-member call follows the framework pattern. — `lib/src/terminal_view.dart`
+- **`eraseRange(0, 0)` no longer crashes at column 0**: When the cursor sat at column 0, `EL 1` / `ED 1` passed `end == 0` and the wide-char boundary check read `getWidth(-1)`, throwing a RangeError on a plain `ESC[1J`. Fix adds the missing `end > 0` guard at the choke point, mirroring the existing `start > 0` guard. Found by the new chunk-split fuzz. — `lib/src/core/buffer/line.dart`
 
 ### Chores
 
@@ -10,6 +11,7 @@
 
 ### Tests
 
+- **Chunk-split monkey testing extended to buffer/render stress**: `test/stress/buffer_stress_test.dart` and `test/stress/render_stress_test.dart` now feed escape-heavy payloads in random 1–7 char chunks (pty-style arbitrary boundaries), with split==one-shot equivalence and wide-char cases; wide-char payloads are built by code point (runes) so emoji surrogate pairs are never split. The stress suite now runs in CI (`flutter test test/stress/`), plus a `make stress` target. — `test/stress/*`, `.github/workflows/dart-ci.yml`, `Makefile`
 - **Input handler coverage**: `CascadeInputHandler` ordering/decline/empty-chain, `CtrlInputHandler` range + modifier guards, `AltInputHandler` macOS guard, and all 8 `insertModifiers` SGR codes. — `test/src/core/input/handler_test.dart`
 - **Charset/tab/reflow gaps**: `Charset.reset()`, `TabStops.setAt/clearAt/clearAll/reset` bounds safety, and reflow edge cases (no-op same-width, 1-column, multi-line merge, wide-char boundary, resize cycles). — `test/src/core/charset_test.dart`, `test/src/core/tabs_test.dart`, `test/src/core/reflow_test.dart`
 
