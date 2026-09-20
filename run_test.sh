@@ -7,6 +7,7 @@ set -euo pipefail
 #   ./run_test.sh smoke         # 纯 Dart 烟雾测试 (无需 Flutter SDK)
 #   ./run_test.sh golden        # golden 文件测试
 #   ./run_test.sh fuzz [N]      # 随机种子重跑 N 次 (默认 5)
+#   ./run_test.sh stress        # 压力/monkey 测试 (test/stress/)
 #   ./run_test.sh <file/dir>    # 指定路径
 #
 # 环境变量:
@@ -31,6 +32,7 @@ SMOKE_FILES=(
 )
 
 GOLDEN_FILE="test/src/terminal_view_test.dart"
+STRESS_DIR="test/stress"
 
 # ─── 函数 ────────────────────────────────────────────────────────────
 
@@ -88,6 +90,7 @@ case "$mode" in
   smoke)  run_smoke ;;
   golden) run_flutter "GOLDEN TEST" "$GOLDEN_FILE" ;;
   fuzz)   run_fuzz "${2:-5}" ;;
+  stress) run_flutter "STRESS TEST" "$STRESS_DIR" ;;
   full)   run_flutter "FULL TEST (seed=${SEED})" ;;
   *)      run_flutter "CUSTOM: ${mode}" "$mode" ;;
 esac

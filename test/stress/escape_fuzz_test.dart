@@ -440,10 +440,13 @@ void main() {
       final rng = Random(13);
       final terminal = Terminal();
       const wide = '床前明月光疑是地上霜🌍🌎🌏';
+      // Index by code point (runes), not UTF-16 code units: indexing the
+      // string directly can split a surrogate pair on emoji.
+      final runes = wide.runes.toList();
       final buf = StringBuffer();
       for (int i = 0; i < 400; i++) {
         buf.write('\x1b[${31 + i % 7}m');
-        buf.write(wide[i % wide.length]);
+        buf.writeCharCode(runes[i % runes.length]);
       }
       buf.write('\x1b[0m');
       writeInChunks(terminal, rng, buf.toString());

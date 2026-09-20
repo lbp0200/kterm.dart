@@ -1,4 +1,4 @@
-.PHONY: all smoke unit golden fuzz test clean
+.PHONY: all smoke unit golden fuzz stress test clean
 
 all: test
 
@@ -15,6 +15,9 @@ golden:		## Golden 文件测试 (更新 golden)
 
 fuzz:		## 多种子乱序测试 (默认 5 次)
 	./run_test.sh fuzz
+
+stress:		## 压力/monkey 测试 (test/stress/)
+	./run_test.sh stress
 
 unit:		## 快速测试单个文件
 	@echo 'Usage: make unit FILE=test/xxx_test.dart'

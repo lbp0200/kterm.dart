@@ -14,6 +14,7 @@ make test            # full suite: flutter test (randomized order)
 make smoke           # pure-Dart smoke tests (no Flutter SDK needed)
 make golden          # golden file tests (test/src/terminal_view_test.dart)
 make fuzz [N]        # random-seed re-runs (default 5)
+make stress          # stress/monkey tests (test/stress/: buffer, render, escape fuzz)
 make unit FILE=...   # run a single test file
 
 # Direct test commands:

@@ -10,6 +10,20 @@ import 'package:kterm/core.dart';
 ///
 /// Run: `flutter test test/stress/buffer_stress_test.dart`
 
+/// PTY output splits at arbitrary byte boundaries, so escape sequences
+/// routinely arrive in pieces. Writing in random 1-7 char chunks forces
+/// splits inside ESC/CSI/OSC bodies — the same invariant the chunk-split
+/// fuzz group in escape_fuzz_test checks (split == one-shot equivalence).
+void writeInChunks(Terminal terminal, Random rng, String payload) {
+  var pos = 0;
+  while (pos < payload.length) {
+    final size = rng.nextInt(7) + 1;
+    final end = (pos + size < payload.length) ? pos + size : payload.length;
+    terminal.write(payload.substring(pos, end));
+    pos = end;
+  }
+}
+
 void main() {
   // ─── Large scrollback ────────────────────────────────────────────────
 
@@ -250,6 +264,88 @@ void main() {
       }
       // The very first line should have been evicted
       expect(text, isNot(contains('CYCLE_LINE_0')));
+    });
+  });
+
+  // ─── Chunk-split write stress ────────────────────────────────────────
+
+  group('chunk-split write stress', () {
+    // Escape-heavy payload: SGR, cursor moves, OSC, alt-screen switches,
+    // erase ops and plain text — the shapes a real pty session produces.
+    String buildPayload(Random rng, int units) {
+      final buf = StringBuffer();
+      for (int i = 0; i < units; i++) {
+        switch (rng.nextInt(8)) {
+          case 0:
+            buf.write('\x1b[${rng.nextInt(108)}mtext$i');
+          case 1:
+            buf.write('\x1b[${rng.nextInt(24) + 1};${rng.nextInt(80) + 1}H');
+          case 2:
+            buf.write('\x1b]0;title $i\x07');
+          case 3:
+            buf.write('\x1b[?1049halt-$i\x1b[?1049l');
+          case 4:
+            buf.write('plain-$i ');
+          case 5:
+            buf.write('\x1b[${rng.nextInt(5) + 1}J');
+          case 6:
+            buf.write('\x1b[${31 + i % 7}m${'X' * (rng.nextInt(80) + 1)}\x1b[0m');
+          default:
+            buf.write('line $i\n');
+        }
+      }
+      return buf.toString();
+    }
+
+    test('escape-heavy stream in 1-7 char chunks (seed=7)', () {
+      final rng = Random(7);
+      final terminal = Terminal(maxLines: 5000);
+      writeInChunks(terminal, rng, buildPayload(rng, 2000));
+      expect(terminal.buffer.lines.length, greaterThan(0));
+      expect(terminal.buffer.cursorX, inInclusiveRange(0, 1000));
+    });
+
+    test('split writes equal one-shot write', () {
+      final rng = Random(99);
+      final payload = buildPayload(rng, 500);
+      final whole = Terminal()..write(payload);
+      final chunked = Terminal();
+      writeInChunks(chunked, Random(99), payload);
+      expect(chunked.buffer.getText(), equals(whole.buffer.getText()));
+    });
+
+    test('chunked long-line scrollback keeps data intact', () {
+      final rng = Random(11);
+      final terminal = Terminal(maxLines: 5000);
+      final buf = StringBuffer();
+      for (int i = 0; i < 1500; i++) {
+        buf.write('\x1b[${31 + i % 7}m${'Y' * 120} CHUNK_LINE_$i\x1b[0m\n');
+      }
+      writeInChunks(terminal, rng, buf.toString());
+      final text = terminal.buffer.getText();
+      // 120-char lines wrap at 80 columns, so 1500 logical lines produce
+      // ~3000 physical rows — still under maxLines=5000, nothing evicted.
+      for (final i in [0, 500, 1000, 1499]) {
+        expect(text, contains('CHUNK_LINE_$i'),
+            reason: 'Missing CHUNK_LINE_$i after chunked writes');
+      }
+    });
+
+    test('wide chars split mid-stream keep cursor in bounds', () {
+      final rng = Random(13);
+      final terminal = Terminal();
+      const wide = '床前明月光疑是地上霜🌍🌎🌏';
+      // Index by code point (runes), not UTF-16 code units: indexing the
+      // string directly can split a surrogate pair on emoji.
+      final runes = wide.runes.toList();
+      final buf = StringBuffer();
+      for (int i = 0; i < 400; i++) {
+        buf.write('\x1b[${31 + i % 7}m');
+        buf.writeCharCode(runes[i % runes.length]);
+      }
+      buf.write('\x1b[0m');
+      writeInChunks(terminal, rng, buf.toString());
+      expect(terminal.buffer.cursorX, inInclusiveRange(0, 79));
     });
   });
 }
