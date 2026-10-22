@@ -557,7 +557,7 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
 
   @override
   void backspaceReturn() {
-    _buffer.moveCursorX(-1);
+    _buffer.backspace();
   }
 
   @override
@@ -747,7 +747,9 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
 
   @override
   void sendCursorPosition() {
-    onOutput?.call(_emitter.cursorPosition(_buffer.cursorX, _buffer.cursorY));
+    onOutput?.call(
+      _emitter.cursorPosition(_buffer.reportedCursorX, _buffer.reportedCursorY),
+    );
   }
 
   @override

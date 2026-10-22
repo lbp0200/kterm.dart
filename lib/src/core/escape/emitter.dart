@@ -19,6 +19,12 @@ class EscapeEmitter {
     return '\x1b[0n';
   }
 
+  /// Replies to a cursor position request (CPR, `CSI 6 n`).
+  ///
+  /// Both coordinates are 1-based, as ECMA-48 requires; `cursorPosition(1, 1)`
+  /// reports the home position. Callers read them off
+  /// [Buffer.reportedCursorX] / [Buffer.reportedCursorY] rather than the
+  /// 0-based [Buffer.cursorX] / [Buffer.cursorY].
   String cursorPosition(int x, int y) {
     return '\x1b[$y;${x}R';
   }

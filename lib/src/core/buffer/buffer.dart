@@ -85,6 +85,16 @@ class Buffer {
   /// screen, starting from 0.
   int get cursorY => _cursorY;
 
+  /// Horizontal position of the cursor in 1-based columns, as applications
+  /// expect it: both CPR (DSR 6) and the cursor drawn by the painter count
+  /// from 1, and a cursor resting on the pending-wrap column is reported as
+  /// the last column.
+  int get reportedCursorX => _cursorX >= viewWidth ? viewWidth : _cursorX + 1;
+
+  /// Vertical position of the cursor in 1-based rows, as applications expect
+  /// it. Relative to the viewport, like [cursorY].
+  int get reportedCursorY => _cursorY + 1;
+
   /// Index of the first line in the scroll region.
   int get marginTop => _marginTop;
 
@@ -171,16 +181,37 @@ class Buffer {
     return lines[absoluteCursorY];
   }
 
-  /// Backspace: moves the cursor left one cell, handling wrapped lines and
-  /// the trailing cell of wide characters.
+  /// Backspace: moves the cursor left one cell.
+  ///
+  /// A plain decrement is not enough in the three cases shell line editors
+  /// depend on, so this follows xterm/VTE-like semantics:
+  /// - at the left margin the cursor does not move (except when the line is a
+  ///   soft-wrapped continuation, see below);
+  /// - at column 0 of a soft-wrapped line the cursor moves to the end of the
+  ///   line it wrapped from, because that is where the character being deleted
+  ///   is;
+  /// - the cursor never rests on the filler cell of a wide character.
+  ///
+  /// Stepping back from the pending-wrap column naturally lands on the last
+  /// written column.
   void backspace() {
-    if (_cursorX == 0 && currentLine.isWrapped) {
+    if (_cursorX == 0) {
+      // The line above the viewport top (or above the scroll region) is not
+      // reachable, and its wrapped flag belongs to a line we cannot return to:
+      // moving to the last column of the *current* line would teleport the
+      // cursor to the right instead.
+      if (!currentLine.isWrapped || _cursorY <= _marginTop) return;
       currentLine.isWrapped = false;
-      moveCursor(viewWidth - 1, -1);
-    } else if (_cursorX == viewWidth) {
-      moveCursor(-2, 0);
+      _cursorY--;
+      _cursorX = viewWidth - 1;
     } else {
-      moveCursor(-1, 0);
+      _cursorX--;
+    }
+
+    // Skip the filler cell of a wide character: its head cell is the one the
+    // cursor can occupy.
+    if (_cursorX > 0 && currentLine.getWidth(_cursorX - 1) == 2) {
+      _cursorX--;
     }
   }
 
@@ -229,7 +260,9 @@ class Buffer {
   /// cursor.
   void eraseLineToCursor() {
     currentLine.isWrapped = false;
-    currentLine.eraseRange(0, _cursorX.clamp(0, viewWidth), CursorStyle());
+    // `eraseRange` ends are exclusive, so the cursor cell needs `+ 1`. Leaving
+    // it out let a redraw strand the character under the cursor.
+    currentLine.eraseRange(0, _cursorX.clamp(0, viewWidth) + 1, CursorStyle());
   }
 
   /// Erases the line at the current cursor position.

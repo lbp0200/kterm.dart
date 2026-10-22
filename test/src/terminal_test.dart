@@ -818,6 +818,76 @@ void main() {
       terminal.write('\x1b[6n'); // Cursor position
       expect(output, isNotEmpty);
     });
+
+    // CPR rows and columns are 1-based. Answering them 0-based makes every
+    // application that asks "where is the cursor?" (vim, tmux, prompt init
+    // hooks) redraw one row or column off, which looks like a runaway cursor.
+    test('Given a fresh screen, When DSR 6, Then reports home as 1;1', () {
+      final output = <String>[];
+      final terminal = Terminal(onOutput: output.add)..resize(20, 5);
+
+      terminal.write('\x1b[6n');
+
+      expect(output.join(), equals('\x1b[1;1R'));
+    });
+
+    test('Given typed text, When DSR 6, Then reports the typed columns', () {
+      final output = <String>[];
+      final terminal = Terminal(onOutput: output.add)..resize(20, 5);
+
+      terminal.write('abc');
+      terminal.write('\x1b[6n');
+
+      expect(output.join(), equals('\x1b[1;4R'));
+    });
+
+    test('Given wrapped text, When DSR 6, Then reports the 1-based row', () {
+      final output = <String>[];
+      final terminal = Terminal(onOutput: output.add)..resize(20, 5);
+
+      terminal.write('line1\r\nline2');
+      terminal.write('\x1b[6n');
+
+      expect(output.join(), equals('\x1b[2;6R'));
+    });
+
+    test('Given a pending wrap, When DSR 6, Then reports the last column', () {
+      final output = <String>[];
+      final terminal = Terminal(onOutput: output.add)..resize(20, 5);
+
+      terminal.write('x' * 20); // exactly fills the line, cursor rests past it
+      terminal.write('\x1b[6n');
+
+      // The painter draws the cursor on the last column here, so the answer
+      // must agree with what is visible.
+      expect(terminal.buffer.cursorX, equals(19));
+      expect(output.join(), equals('\x1b[1;20R'));
+    });
+
+    test('Given a clamped CUP, When DSR 6, Then reports the clamped column',
+        () {
+      final output = <String>[];
+      final terminal = Terminal(onOutput: output.add)..resize(20, 5);
+
+      terminal.write('short');
+      terminal.write('\x1b[1;30H');
+      terminal.write('\x1b[6n');
+
+      expect(output.join(), equals('\x1b[1;20R'));
+    });
+
+    test('Given alt buffer, When DSR 6, Then reports the alt buffer cursor',
+        () {
+      final output = <String>[];
+      final terminal = Terminal(onOutput: output.add)..resize(20, 5);
+
+      terminal.write('main\r\n\x1b[2J\x1b[H');
+      terminal.write('\x1b[?1049h'); // alt buffer starts at home
+      terminal.write('alt');
+      terminal.write('\x1b[6n');
+
+      expect(output.join(), equals('\x1b[1;4R'));
+    });
   });
 
   group('Terminal.handleDcs (Kitty Remote Control)', () {
@@ -945,6 +1015,54 @@ void main() {
       terminal.write('hello');
       terminal.write('\x1b[1K');
       expect(terminal.buffer.lines[0].toString().trim(), isEmpty);
+    });
+  });
+
+  // EL 1 / ED 1 erase "through the cursor position, including it". The
+  // exclusive end of eraseRange needed the cursor cell added back, otherwise a
+  // redraw left the character under the cursor standing on screen.
+  group('erase through the cursor position', () {
+    test('EL 1 erases the cell the cursor sits on', () {
+      final terminal = Terminal();
+      terminal.resize(20, 5);
+      terminal.write('abcdefg'); // cursor after 'g'
+      terminal.write('\x1b[3D'); // back onto 'e'
+
+      terminal.write('\x1b[1K');
+
+      expect(terminal.buffer.lines[0].toString().trim(), equals('fg'));
+    });
+
+    test('EL 1 at column 0 erases the character under the cursor', () {
+      final terminal = Terminal();
+      terminal.resize(20, 5);
+      terminal.write('xy');
+      terminal.write('\x1b[1G'); // onto 'x'
+
+      terminal.write('\x1b[1K');
+
+      expect(terminal.buffer.lines[0].toString().trim(), equals('y'));
+    });
+
+    test('EL 1 after a pending wrap erases the full line', () {
+      final terminal = Terminal();
+      terminal.resize(20, 5);
+      terminal.write('x' * 20); // every column is left of the cursor
+
+      terminal.write('\x1b[1K');
+
+      expect(terminal.buffer.lines[0].toString().trim(), isEmpty);
+    });
+
+    test('ED 1 erases through the cursor cell', () {
+      final terminal = Terminal();
+      terminal.resize(20, 5);
+      terminal.write('line1\r\nline2');
+
+      terminal.write('\x1b[1J');
+
+      expect(terminal.buffer.lines[0].toString().trim(), isEmpty);
+      expect(terminal.buffer.lines[1].toString().trim(), isEmpty);
     });
   });
 }
