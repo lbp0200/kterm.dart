@@ -31,6 +31,12 @@ class Buffer {
   /// defaults to [defaultWordSeparators].
   final Set<int>? wordSeparators;
 
+  /// Whether East Asian ambiguous-width characters (★ ① → box-drawing, ...
+  /// see `UnicodeV11.wcwidth`) occupy two cells instead of one. Only affects
+  /// characters written after the value changes; existing cells keep the
+  /// width they were written with.
+  bool ambiguousCharacterWidth;
+
   /// Creates a buffer backed by [terminal] with room for [maxLines] lines,
   /// pre-filled with empty lines to fill the viewport.
   Buffer(
@@ -38,6 +44,7 @@ class Buffer {
     required this.maxLines,
     required this.isAltBuffer,
     this.wordSeparators,
+    this.ambiguousCharacterWidth = false,
   }) {
     for (int i = 0; i < terminal.viewHeight; i++) {
       lines.push(_newEmptyLine());
@@ -142,7 +149,10 @@ class Buffer {
     }
 
     codePoint = charset.translate(codePoint);
-    final cellWidth = unicodeV11.wcwidth(codePoint);
+    final cellWidth = unicodeV11.wcwidth(
+      codePoint,
+      ambiguousWide: ambiguousCharacterWidth,
+    );
 
     // Filter characters with width <= 0 (control characters, zero-width characters, etc.), but keep 0
     if (codePoint != 0 && cellWidth <= 0) {

@@ -111,7 +111,9 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
     this.onPrivateOSC,
     this.reflowEnabled = true,
     this.wordSeparators,
-  }) : graphicsManager = GraphicsManager();
+    bool ambiguousCharacterWidth = false,
+  })  : _ambiguousCharacterWidth = ambiguousCharacterWidth,
+        graphicsManager = GraphicsManager();
 
   late final _parser = EscapeParser(this);
 
@@ -122,6 +124,7 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
     maxLines: maxLines,
     isAltBuffer: false,
     wordSeparators: wordSeparators,
+    ambiguousCharacterWidth: _ambiguousCharacterWidth,
   );
 
   late var _buffer = _mainBuffer;
@@ -131,6 +134,7 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
     maxLines: maxLines,
     isAltBuffer: true,
     wordSeparators: wordSeparators,
+    ambiguousCharacterWidth: _ambiguousCharacterWidth,
   );
 
   final _tabStops = TabStops();
@@ -176,6 +180,8 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
   bool _altBufferMouseScrollMode = false;
 
   bool _bracketedPasteMode = false;
+
+  bool _ambiguousCharacterWidth;
 
   // Kitty Keyboard Protocol state
   KittyKeyboardEncoder? _kittyEncoder;
@@ -271,6 +277,27 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
 
   @override
   bool get bracketedPasteMode => _bracketedPasteMode;
+
+  /// Whether East Asian ambiguous-width characters (the "Ambiguous" category
+  /// of East Asian Width: ★ ① → ± box-drawing glyphs, private-use powerline
+  /// glyphs, ...) occupy two cells instead of one. False by default.
+  ///
+  /// Only enable this when the remote program and its font actually also
+  /// count and draw these characters as two cells wide (for example Vim with
+  /// `set ambiwidth=double` in a CJK locale); if the two sides disagree the
+  /// application's cursor positioning will appear to be off by one.
+  ///
+  /// Characters written after the value changes are affected; cells that are
+  /// already in the buffer keep the width they were written with.
+  bool get ambiguousCharacterWidth => _ambiguousCharacterWidth;
+
+  set ambiguousCharacterWidth(bool value) {
+    if (_ambiguousCharacterWidth == value) return;
+    _ambiguousCharacterWidth = value;
+    _mainBuffer.ambiguousCharacterWidth = value;
+    _altBuffer.ambiguousCharacterWidth = value;
+    notifyListeners();
+  }
 
   /// Current active buffer of the terminal. This is initially [mainBuffer] and
   /// can be switched back and forth from [altBuffer] to [mainBuffer] when

@@ -96,6 +96,53 @@ void main() {
         });
       });
 
+      group('ambiguous characters', () {
+        test(
+            'Given East Asian ambiguous chars (★ ① → ± box drawing PUA), When wcwidth called, Then return 1 by default',
+            () {
+          expect(unicodeV11.wcwidth(0x2605), equals(1)); // ★
+          expect(unicodeV11.wcwidth(0x2460), equals(1)); // ①
+          expect(unicodeV11.wcwidth(0x2192), equals(1)); // →
+          expect(unicodeV11.wcwidth(0x00B1), equals(1)); // ±
+          expect(unicodeV11.wcwidth(0x2500), equals(1)); // ─
+          expect(unicodeV11.wcwidth(0xE0B0), equals(1)); // powerline
+        });
+
+        test(
+            'Given East Asian ambiguous chars, When wcwidth called with ambiguousWide, Then return 2',
+            () {
+          expect(unicodeV11.wcwidth(0x2605, ambiguousWide: true), equals(2));
+          expect(unicodeV11.wcwidth(0x2460, ambiguousWide: true), equals(2));
+          expect(unicodeV11.wcwidth(0x2192, ambiguousWide: true), equals(2));
+          expect(unicodeV11.wcwidth(0x00B1, ambiguousWide: true), equals(2));
+          expect(unicodeV11.wcwidth(0x2500, ambiguousWide: true), equals(2));
+          expect(unicodeV11.wcwidth(0xE0B0, ambiguousWide: true), equals(2));
+        });
+
+        test(
+            'Given high-plane ambiguous char (0x1F19B), When wcwidth called with ambiguousWide, Then returns 2',
+            () {
+          expect(unicodeV11.wcwidth(0x1F19B), equals(1));
+          expect(unicodeV11.wcwidth(0x1F19B, ambiguousWide: true), equals(2));
+        });
+
+        test(
+            'Given definite-width chars, When wcwidth called with ambiguousWide, Then their width is unchanged',
+            () {
+          // CJK stays 2, combining marks and variation selectors stay 0 even
+          // though some of them also carry the ambiguous property.
+          expect(unicodeV11.wcwidth(0x4E00, ambiguousWide: true), equals(2));
+          expect(unicodeV11.wcwidth(0x0300, ambiguousWide: true), equals(0));
+          expect(unicodeV11.wcwidth(0xFE0F, ambiguousWide: true), equals(0));
+          expect(unicodeV11.wcwidth(0xE0100, ambiguousWide: true), equals(0));
+          // Neutral characters are untouched.
+          expect(unicodeV11.wcwidth(0x0041, ambiguousWide: true), equals(1));
+          expect(
+              unicodeV11.wcwidth(0x2713, ambiguousWide: true), equals(1)); // ✓
+          expect(unicodeV11.wcwidth(0x1F600, ambiguousWide: true), equals(2));
+        });
+      });
+
       group('high surrogates', () {
         test(
             'Given code point > 65535 combining, When wcwidth called, Then returns 0',
