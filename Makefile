@@ -1,4 +1,4 @@
-.PHONY: all smoke unit golden fuzz stress test clean
+.PHONY: all smoke unit golden golden-update fuzz stress test clean
 
 all: test
 
@@ -10,8 +10,11 @@ test:		## 全量测试 (flutter test, 随机顺序)
 smoke:		## 烟雾测试 (纯 Dart, 无需 Flutter SDK)
 	./run_test.sh smoke
 
-golden:		## Golden 文件测试 (更新 golden)
+golden:		## Golden 文件测试 (对比期望图; 不一致则失败)
 	./run_test.sh golden
+
+golden-update:	## 重新生成 golden 文件 (仅在本地 macOS 用)
+	UPDATE_GOLDENS=true ./run_test.sh golden
 
 fuzz:		## 多种子乱序测试 (默认 5 次)
 	./run_test.sh fuzz

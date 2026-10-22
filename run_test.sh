@@ -5,14 +5,15 @@ set -euo pipefail
 # 用法:
 #   ./run_test.sh               # 全量 (flutter test)
 #   ./run_test.sh smoke         # 纯 Dart 烟雾测试 (无需 Flutter SDK)
-#   ./run_test.sh golden        # golden 文件测试
+#   ./run_test.sh golden        # golden 文件测试（对比期望图；不匹配则失败）
+#   UPDATE_GOLDENS=true ./run_test.sh golden   # 重新生成 golden
 #   ./run_test.sh fuzz [N]      # 随机种子重跑 N 次 (默认 5)
 #   ./run_test.sh stress        # 压力/monkey 测试 (test/stress/)
 #   ./run_test.sh <file/dir>    # 指定路径
 #
 # 环境变量:
 #   SEED                    # 随机种子 (默认 42)
-#   UPDATE_GOLDENS          # true = 更新 golden
+#   UPDATE_GOLDENS          # 仅当字面值为 true 时才传 --update-goldens
 # ====================================================================
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -20,6 +21,13 @@ cd "$SCRIPT_DIR"
 
 SEED="${SEED:-42}"
 UPDATE_GOLDENS="${UPDATE_GOLDENS:-false}"
+
+# `false` is a non-empty string, so `${UPDATE_GOLDENS:+--update-goldens}` would
+# always expand and silently overwrite the goldens instead of comparing them.
+GOLDEN_FLAG=""
+if [ "$UPDATE_GOLDENS" = "true" ]; then
+  GOLDEN_FLAG="--update-goldens"
+fi
 
 # ─── 静态文件清单 ───────────────────────────────────────────────────
 
@@ -41,7 +49,7 @@ run_flutter() {
   echo "═══ ${label} ═══"
   set -x
   flutter test \
-    ${UPDATE_GOLDENS:+--update-goldens} \
+    ${GOLDEN_FLAG:+"$GOLDEN_FLAG"} \
     --test-randomize-ordering-seed="$SEED" \
     "$@"
 }

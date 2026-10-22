@@ -1,3 +1,22 @@
+## [Unreleased]
+
+### Bug Fixes
+
+- **CPR (DSR 6) answered 0-based, desyncing every application that asks where the cursor is**: `Terminal.sendCursorPosition` passed the 0-based `Buffer.cursorX` / `cursorY` straight into the reply, so a program that queried the cursor (vim, tmux, `less`, prompt init hooks such as powerlevel10k) got row 3 for row 4 and column 0 for column 1, then repositioned with `CUP` one row/column too high — which is what looks like "the cursor jumps around" during redraws. Replies are now 1-based and always name the column the cursor is actually drawn on, so a CPR → `CUP` round trip lands where it started. `Buffer` gained `reportedCursorX` / `reportedCursorY` for this, and a pending wrap reports the last column. — `lib/src/core/buffer/buffer.dart`, `lib/src/terminal.dart`, `lib/src/core/escape/emitter.dart`
+- **`paste()` leaked escape sequences to the remote program — and half-terminated them**: the filter was a `\x1b\[[0-9;]*[a-zA-Z]` regex plus "keep `ESC` in case it is useful", so `\x1b[?25l` (hide cursor), `\x1b[?1049h` (alt screen), `\x1bOP` (read as F1), `\x1b(B` (charset), `\x1b[3~` and `DCS` all reached the shell. Worse, pasting an OSC 8 hyperlink dropped its `BEL` terminator but kept its header, opening an unterminated string that then swallowed the keystrokes typed afterwards. Paste now runs through a sequence-aware ECMA-48 scanner (`stripEscapeSequences`) that drops *whole* sequences — CSI (including private/colon parameters), OSC, `DCS`/`SOS`/`PM`/`APC`, SS2/SS3, single-shift charset selection, and lone `ESC`. An unterminated escape string stops at the next `ESC` or C0 control so the rest of the paste survives. Behavior change: nothing pasted can carry an escape byte to the remote any more. — `lib/src/utils/escape_sanitizer.dart`, `lib/src/terminal.dart`
+- **Backspace (`BS`) clamped at column 0 and could rest on a wide character's filler cell**: editing a long, soft-wrapped command left the local cursor out of step with the shell's model. `Buffer.backspace()` already described the right semantics but was never called; `Terminal.backspaceReturn` used `moveCursorX(-1)`. Backspace now (xterm/VTE-like) clears a pending wrap without skipping a cell — so the `\b \b` erase pattern line editors emit deletes the right character — moves from column 0 of a soft-wrapped line to the end of the line it wrapped from, never lands on the filler cell of a wide character, and refuses to walk out of the viewport or above the scroll region. — `lib/src/core/buffer/buffer.dart`, `lib/src/terminal.dart`
+- **`EL 1` / `ED 1` did not erase the cell under the cursor**: `Buffer.eraseLineToCursor` was documented as erasing "to the cursor, including the cursor" but passed an exclusive end to `eraseRange`, so `\x1b[1K` / `\x1b[1J` stopped one cell short and a redraw could strand the character the cursor was sitting on. The cursor cell is now part of the erased range (`+ 1`, matching how `EL 0` already includes it); `EL 1` after a pending wrap erases the whole line, as before. — `lib/src/core/buffer/buffer.dart`
+
+### Chores
+
+- **`make golden` now compares instead of silently regenerating**: `run_test.sh` used `${UPDATE_GOLDENS:+--update-goldens}` with `UPDATE_GOLDENS` defaulting to the non-empty string `false`, so the flag was *always* passed and golden tests rewrote their own expectations instead of checking them (CI never runs goldens, so this went unnoticed). A plain `if [ "$UPDATE_GOLDENS" = "true" ]` now selects the flag, and `make golden-update` is the explicit way to refresh goldens. — `run_test.sh`, `Makefile`
+
+### Tests
+
+- **Cursor/echo interaction coverage**: `test/src/core/buffer/backspace_test.dart` (9 cases: pending wrap, wrapped-line wrap-back incl. a wide character at the end of the previous line, filler cells, viewport top, scroll-region top) and six exact CPR assertions in `test/src/terminal_test.dart` (home, typed text, wrapped text, pending wrap, clamped `CUP`, alt buffer). `test/src/terminal_paste_test.dart` gained the leaked-sequence cases (`?25l`, `?1049h`, SS3, SCS, OSC 8 with `BEL`, unterminated OSC, `DCS`, `CSI u`, save-cursor, colon-style parameters) plus a bracketed-paste case; two tests that had documented the old leak (colon-style CSI, OSC) now assert the sequences are filtered. `test/src/terminal_test.dart` also gained an `erase through the cursor position` group (`EL 1` mid-line, at column 0, after a pending wrap, and `ED 1`).
+
+---
+
 ## [1.5.10] - 2026-09-20
 
 ### Bug Fixes
