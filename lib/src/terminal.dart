@@ -26,6 +26,7 @@ import 'package:kterm/src/core/state.dart';
 import 'package:kterm/src/core/tabs.dart';
 import 'package:kterm/src/utils/ascii.dart';
 import 'package:kterm/src/utils/circular_buffer.dart';
+import 'package:kterm/src/utils/escape_sanitizer.dart';
 
 /// [Terminal] is an interface to interact with command line applications. It
 /// translates escape sequences from the application into updates to the
@@ -447,15 +448,17 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
   /// See also:
   /// - [textInput]
   void paste(String text) {
-    // Filter ANSI escape sequences to prevent formatting (like inverse colors)
-    // from being pasted into the terminal.
-    text = text.replaceAll(RegExp(r'\x1b\[[0-9;]*[a-zA-Z]'), '');
+    // Drop escape sequences so a paste cannot move the cursor, hide the
+    // cursor, switch the character set or open an unterminated string in the
+    // program being talked to.
+    text = stripEscapeSequences(text);
 
-    // Filter control characters (0x00-0x1F) except TAB (\x09), LF (\x0a), CR (\x0d), ESC (\x1b)
+    // Filter control characters (0x00-0x1F) except TAB (\x09), LF (\x0a), CR (\x0d).
     // These include: BEL (\x07), FF (\x0c - clears screen), SO (\x0e), SI (\x0f), etc.
-    // Note: We keep ESC (\x1b) to preserve OSC and other escape sequences
+    // ESC (\x1b) is included as a safety net; the scanner above already removed
+    // every sequence it could start.
     text =
-        text.replaceAll(RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1a\x1c-\x1f]'), '');
+        text.replaceAll(RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1b\x1c-\x1f]'), '');
 
     // Normalize all line endings to match what the Enter key sends
     // This ensures consistent behavior regardless of the source of the pasted text

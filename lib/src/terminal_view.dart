@@ -20,6 +20,7 @@ import 'package:kterm/src/ui/shortcut/shortcuts.dart';
 import 'package:kterm/src/ui/terminal_text_style.dart';
 import 'package:kterm/src/ui/terminal_theme.dart';
 import 'package:kterm/src/ui/themes.dart';
+import 'package:kterm/src/utils/escape_sanitizer.dart';
 
 class TerminalView extends StatefulWidget {
   const TerminalView(
@@ -165,6 +166,14 @@ class TerminalViewState extends State<TerminalView> {
   final _viewportKey = GlobalKey();
 
   String? _composingText;
+
+  // Whether the input method is actively composing. A composition commit
+  // arrives as `onComposing(null)` immediately followed by the committed
+  // insert, so [_commitFromComposing] carries "composing was just active"
+  // across to [_onInsert].
+  bool _isComposingActive = false;
+
+  bool _commitFromComposing = false;
 
   late TerminalController _controller;
 
@@ -472,6 +481,10 @@ class TerminalViewState extends State<TerminalView> {
   }
 
   void _onInsert(String text) {
+    // Every insert ends the current composing sequence.
+    final fromComposing = _commitFromComposing;
+    _commitFromComposing = false;
+
     // macOS 将 Enter 和 Shift+Enter 都通过文本输入系统发送 \r，
     // 无法在 _handleKeyEvent 中区分，故在此检测 Shift 状态。
     if (text == '\r' && HardwareKeyboard.instance.isShiftPressed) {
@@ -481,19 +494,27 @@ class TerminalViewState extends State<TerminalView> {
     }
 
     // 多字符文本可能来自：
-    // 1. IME 粘贴（macOS 上 Cmd+V 的 IME 路径）
-    // 2. 某些没有通过快捷键路径粘贴的平台（回退路径）
-    // 3. IME 输入法确认（如中文/日文输入）
+    // 1. IME 输入法确认（如中文/日文输入）——紧跟在一次 composing 之后
+    // 2. 没有走快捷键路径的真实剪贴板粘贴（移动端长按"粘贴"、
+    //    快捷键未触发的平台回退路径）
     //
-    // 使用 terminal.paste() 确保 ANSI 过滤、控制字符清理、
-    // 换行符规范化以及 bracketed paste 模式正确处理。
+    // 主流终端只把剪贴板粘贴告知为 paste（bracketed paste 标记），
+    // IME 确认按普通输入发送，避免应用把候选词当作粘贴处理。
     if (text.length > 1) {
       // macOS 上快捷键路径已处理粘贴，跳过 IME 重复
       if (_controller.consumePasteFromShortcut()) {
         _scrollToBottom();
         return;
       }
-      widget.terminal.paste(text);
+      if (fromComposing) {
+        // IME 确认：按普通输入发送，但仍然剥掉转义序列，
+        // 防止确认文本向应用注入控制序列。
+        widget.terminal.textInput(stripEscapeSequences(text));
+      } else {
+        // 真实粘贴：走 paste()，保留 ANSI 过滤、控制字符清理、
+        // 换行符规范化以及 bracketed paste 标记。
+        widget.terminal.paste(text);
+      }
       _scrollToBottom();
       return;
     }
@@ -513,6 +534,14 @@ class TerminalViewState extends State<TerminalView> {
   }
 
   void _onComposing(String? text) {
+    if (text != null && text.isNotEmpty) {
+      _isComposingActive = true;
+    } else {
+      // Composing was cleared: if it was active just now, the insert that
+      // follows is a composition commit rather than typed text or a paste.
+      _commitFromComposing = _isComposingActive;
+      _isComposingActive = false;
+    }
     setState(() => _composingText = text);
   }
 
