@@ -13,3 +13,4 @@ analyzer:
     - docs/**
     - test/**
     - script/**
+    - tool/** # manual diagnostic scripts; print is their output channel
