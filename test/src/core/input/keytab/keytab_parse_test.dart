@@ -222,6 +222,166 @@ void main() {
           throwsA(isA<ParseError>()),
         );
       });
+
+      test(
+          'Given every remaining mode, When parsed, Then each maps to its '
+          'record field', () {
+        final parser = KeytabParser();
+        parser.addTokens([
+          KeytabToken(KeytabTokenType.keyboard, ''),
+          KeytabToken(KeytabTokenType.input, 'test-keyboard'),
+          KeytabToken(KeytabTokenType.keyDefine, ''),
+          KeytabToken(KeytabTokenType.keyName, 'Home'),
+          KeytabToken(KeytabTokenType.modeStatus, '+'),
+          KeytabToken(KeytabTokenType.mode, 'Alt'),
+          KeytabToken(KeytabTokenType.modeStatus, '+'),
+          KeytabToken(KeytabTokenType.mode, 'AnyMod'),
+          KeytabToken(KeytabTokenType.modeStatus, '+'),
+          KeytabToken(KeytabTokenType.mode, 'Ansi'),
+          KeytabToken(KeytabTokenType.modeStatus, '+'),
+          KeytabToken(KeytabTokenType.mode, 'AppScreen'),
+          KeytabToken(KeytabTokenType.modeStatus, '+'),
+          KeytabToken(KeytabTokenType.mode, 'AppCuKeys'),
+          KeytabToken(KeytabTokenType.modeStatus, '+'),
+          KeytabToken(KeytabTokenType.mode, 'AppKeyPad'),
+          KeytabToken(KeytabTokenType.modeStatus, '+'),
+          KeytabToken(KeytabTokenType.mode, 'NewLine'),
+          KeytabToken(KeytabTokenType.modeStatus, '+'),
+          KeytabToken(KeytabTokenType.mode, 'Mac'),
+          KeytabToken(KeytabTokenType.colon, ':'),
+          KeytabToken(KeytabTokenType.input, 'test-action'),
+        ]);
+
+        final record = parser.result.records[0];
+        expect(record.alt, isTrue);
+        expect(record.anyModifier, isTrue);
+        expect(record.ansi, isTrue);
+        expect(record.appScreen, isTrue);
+        expect(record.appCursorKeys, isTrue);
+        expect(record.appKeyPad, isTrue);
+        expect(record.newLine, isTrue);
+        expect(record.macos, isTrue);
+      });
+
+      test(
+          'Given a disabled modifier (-Control), When parsed, Then the field '
+          'is false', () {
+        final parser = KeytabParser();
+        parser.addTokens([
+          KeytabToken(KeytabTokenType.keyboard, ''),
+          KeytabToken(KeytabTokenType.input, 'test-keyboard'),
+          KeytabToken(KeytabTokenType.keyDefine, ''),
+          KeytabToken(KeytabTokenType.keyName, 'Home'),
+          KeytabToken(KeytabTokenType.modeStatus, '-'),
+          KeytabToken(KeytabTokenType.mode, 'Control'),
+          KeytabToken(KeytabTokenType.colon, ':'),
+          KeytabToken(KeytabTokenType.input, 'test-action'),
+        ]);
+
+        expect(parser.result.records[0].ctrl, isFalse);
+      });
+
+      test('Given an unknown mode, When parsed, Then throws ParseError', () {
+        final parser = KeytabParser();
+        expect(
+          () => parser.addTokens([
+            KeytabToken(KeytabTokenType.keyboard, ''),
+            KeytabToken(KeytabTokenType.input, 'test'),
+            KeytabToken(KeytabTokenType.keyDefine, ''),
+            KeytabToken(KeytabTokenType.keyName, 'Home'),
+            KeytabToken(KeytabTokenType.modeStatus, '+'),
+            KeytabToken(KeytabTokenType.mode, 'InvalidMode'),
+            KeytabToken(KeytabTokenType.colon, ':'),
+            KeytabToken(KeytabTokenType.input, 'action'),
+          ]),
+          throwsA(isA<ParseError>()),
+        );
+      });
+
+      test(
+          'Given an invalid modeStatus (not + or -), When parsed, Then throws '
+          'ParseError', () {
+        final parser = KeytabParser();
+        expect(
+          () => parser.addTokens([
+            KeytabToken(KeytabTokenType.keyboard, ''),
+            KeytabToken(KeytabTokenType.input, 'test'),
+            KeytabToken(KeytabTokenType.keyDefine, ''),
+            KeytabToken(KeytabTokenType.keyName, 'Home'),
+            KeytabToken(KeytabTokenType.modeStatus, '*'),
+            KeytabToken(KeytabTokenType.mode, 'Control'),
+            KeytabToken(KeytabTokenType.colon, ':'),
+            KeytabToken(KeytabTokenType.input, 'action'),
+          ]),
+          throwsA(isA<ParseError>()),
+        );
+      });
+
+      test(
+          'Given an action token that is neither input nor shortcut, When '
+          'parsed, Then throws ParseError', () {
+        final parser = KeytabParser();
+        expect(
+          () => parser.addTokens([
+            KeytabToken(KeytabTokenType.keyboard, ''),
+            KeytabToken(KeytabTokenType.input, 'test'),
+            KeytabToken(KeytabTokenType.keyDefine, ''),
+            KeytabToken(KeytabTokenType.keyName, 'Home'),
+            KeytabToken(KeytabTokenType.colon, ':'),
+            KeytabToken(KeytabTokenType.keyName, 'not-an-action'),
+          ]),
+          throwsA(isA<ParseError>()),
+        );
+      });
+
+      test(
+          'Given a keyboard token where the keyboard name is expected, When '
+          'parsed, Then throws ParseError', () {
+        final parser = KeytabParser();
+        expect(
+          () => parser.addTokens([
+            KeytabToken(KeytabTokenType.keyboard, ''),
+            KeytabToken(KeytabTokenType.keyboard, ''), // name slot: not input
+          ]),
+          throwsA(isA<ParseError>()),
+        );
+      });
+
+      test(
+          'Given a modeStatus not followed by a mode, When parsed, Then throws '
+          'ParseError', () {
+        final parser = KeytabParser();
+        expect(
+          () => parser.addTokens([
+            KeytabToken(KeytabTokenType.keyboard, ''),
+            KeytabToken(KeytabTokenType.input, 'test'),
+            KeytabToken(KeytabTokenType.keyDefine, ''),
+            KeytabToken(KeytabTokenType.keyName, 'Home'),
+            KeytabToken(KeytabTokenType.modeStatus, '+'),
+            KeytabToken(KeytabTokenType.colon, ':'), // mode slot: not a mode
+            KeytabToken(KeytabTokenType.input, 'action'),
+          ]),
+          throwsA(isA<ParseError>()),
+        );
+      });
+
+      test(
+          'Given a key define whose mode list is not terminated by a colon, '
+          'When parsed, Then throws ParseError', () {
+        final parser = KeytabParser();
+        expect(
+          () => parser.addTokens([
+            KeytabToken(KeytabTokenType.keyboard, ''),
+            KeytabToken(KeytabTokenType.input, 'test'),
+            KeytabToken(KeytabTokenType.keyDefine, ''),
+            KeytabToken(KeytabTokenType.keyName, 'Home'),
+            KeytabToken(KeytabTokenType.modeStatus, '+'),
+            KeytabToken(KeytabTokenType.mode, 'Control'),
+            KeytabToken(KeytabTokenType.input, 'action'), // no colon before
+          ]),
+          throwsA(isA<ParseError>()),
+        );
+      });
     });
 
     group('result', () {
