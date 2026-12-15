@@ -299,6 +299,7 @@ class EscapeParser {
     }
 
     _csi.params.clear();
+    _csi.paramIsColon.clear();
     _csi.intermediates.clear();
 
     // test whether the csi is a `CSI ? Ps ...` or `CSI Ps ...`
@@ -314,6 +315,7 @@ class EscapeParser {
 
     var param = 0;
     var hasParam = false;
+    var nextIsColon = false;
     while (true) {
       // The sequence isn't completed, just ignore it.
       if (_queue.isEmpty) {
@@ -325,8 +327,11 @@ class EscapeParser {
       if (char == Ascii.semicolon || char == Ascii.colon) {
         if (hasParam && _csi.params.length < maxCsiParams) {
           _csi.params.add(param);
+          _csi.paramIsColon.add(nextIsColon);
         }
         param = 0;
+        hasParam = true;
+        nextIsColon = char == Ascii.colon;
         continue;
       }
 
@@ -345,6 +350,7 @@ class EscapeParser {
       if (char >= Ascii.atSign && char <= Ascii.tilde) {
         if (hasParam && _csi.params.length < maxCsiParams) {
           _csi.params.add(param);
+          _csi.paramIsColon.add(nextIsColon);
         }
 
         _csi.finalByte = char;
@@ -513,9 +519,10 @@ class EscapeParser {
           handler.setCursorItalic();
           continue;
         case 4:
-          // Extended underline: CSI 4:n where n is the style (1-5)
-          // Supports both semicolon (4;n) and colon (4:n) separators
-          if (i + 1 < params.length) {
+          // Extended underline: CSI 4:n where n is the style (1-5).
+          // Only a colon subparameter selects a style; a semicolon separates
+          // independent SGR codes (CSI 4;1 m is underline + bold).
+          if (i + 1 < params.length && _csi.paramIsColon[i + 1]) {
             final nextParam = params[i + 1];
             if (nextParam >= 0 && nextParam <= 5) {
               handler.setCursorUnderlineStyle(nextParam);
@@ -1544,6 +1551,10 @@ class _Csi {
   int? prefix;
 
   List<int> params;
+
+  /// Whether `params[i]` was separated from the previous parameter by `:`
+  /// (an SGR subparameter) rather than `;` (an independent parameter).
+  final List<bool> paramIsColon = [];
 
   int finalByte;
 

@@ -108,9 +108,9 @@ void main() {
   test('Diagnostic: DECSC/DECRC underline preservation', () {
     final terminal = Terminal();
 
-    terminal.write('\x1b[4;3m'); // curly underline
+    terminal.write('\x1b[4:3m'); // curly underline
     terminal.write('\x1b7'); // save
-    terminal.write('\x1b[4;1m'); // single underline
+    terminal.write('\x1b[4:1m'); // single underline
     expect(terminal.cursor.underlineStyle, equals(1));
 
     terminal.write('\x1b8'); // restore

@@ -17,7 +17,7 @@ void main() {
     });
 
     test(
-        'SGR 4;0 clears underline completely (both attrs bit and underlineStyle)',
+        'SGR 4:0 clears underline completely (both attrs bit and underlineStyle)',
         () {
       final terminal = Terminal();
 
@@ -27,31 +27,31 @@ void main() {
       expect(line0.getUnderlineStyle(0), equals(1));
       expect(line0.getAttributes(0) & CellAttr.underline, isNot(equals(0)));
 
-      // Now use 4;0 to turn off
-      terminal.write('\x1b[4;0mY');
+      // Now use 4:0 to turn off
+      terminal.write('\x1b[4:0mY');
       line0 = terminal.buffer.lines[0];
 
       // Cell at position 1 (Y) should have no underline style
       expect(line0.getUnderlineStyle(1), equals(0),
-          reason: 'SGR 4;0 should clear underlineStyle');
+          reason: 'SGR 4:0 should clear underlineStyle');
       // The attrs underline bit should also be cleared
       expect(line0.getAttributes(1) & CellAttr.underline, equals(0),
-          reason: 'SGR 4;0 should clear the underline attrs bit too');
+          reason: 'SGR 4:0 should clear the underline attrs bit too');
     });
 
-    test('SGR 4;n sets underlineStyle to n for n=2,3,4,5', () {
+    test('SGR 4:n sets underlineStyle to n for n=2,3,4,5', () {
       for (var style = 2; style <= 5; style++) {
         final terminal = Terminal();
-        terminal.write('\x1b[4;${style}mZ');
+        terminal.write('\x1b[4:${style}mZ');
         final line0 = terminal.buffer.lines[0];
         final cell = line0.createCellData(0);
         expect(cell.underlineStyle, equals(style),
-            reason: 'SGR 4;$style should set underlineStyle=$style');
+            reason: 'SGR 4:$style should set underlineStyle=$style');
         // Extended styles (2-5) are custom-drawn and should NOT set the basic
         // underline attrs bit. Only style 1 sets that bit.
         expect(cell.flags & CellAttr.underline, equals(0),
             reason:
-                'SGR 4;$style should NOT set underline attrs bit (custom render)');
+                'SGR 4:$style should NOT set underline attrs bit (custom render)');
       }
     });
 
@@ -78,7 +78,7 @@ void main() {
       final terminal = Terminal();
 
       // Set underline with custom color
-      terminal.write('\x1b[4;3m\x1b[58;2;255;0;0mA');
+      terminal.write('\x1b[4:3m\x1b[58;2;255;0;0mA');
       final line0 = terminal.buffer.lines[0];
       expect(line0.getUnderlineStyle(0), equals(3)); // curly
       expect(line0.getUnderlineColor(0), isNot(equals(0))); // custom color set
@@ -125,14 +125,14 @@ void main() {
       final terminal = Terminal();
 
       // Set underline style to curly (3)
-      terminal.write('\x1b[4;3m');
+      terminal.write('\x1b[4:3m');
       expect(terminal.cursor.underlineStyle, equals(3));
 
       // Save cursor
       terminal.write('\x1b7');
 
       // Change underline style to something else
-      terminal.write('\x1b[4;1m');
+      terminal.write('\x1b[4:1m');
       expect(terminal.cursor.underlineStyle, equals(1));
 
       // Restore cursor should bring back curly underline
@@ -183,7 +183,7 @@ void main() {
       final terminal = Terminal();
 
       // Set underline style and custom RGB color
-      terminal.write('\x1b[4;2m\x1b[58;2;255;128;64m');
+      terminal.write('\x1b[4:2m\x1b[58;2;255;128;64m');
       expect(terminal.cursor.underlineStyle, equals(2));
       final savedColor = terminal.cursor.underlineColor;
 

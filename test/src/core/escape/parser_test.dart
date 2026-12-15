@@ -307,10 +307,19 @@ void main() {
     });
 
     group('SGR extended underline', () {
-      test('4;2 sets double underline', () {
+      test('4:2 sets double underline', () {
         final parser = EscapeParser(MockEscapeHandler());
-        parser.write('\x1b[4;2m');
+        parser.write('\x1b[4:2m');
         verify(parser.handler.setCursorUnderlineStyle(2));
+      });
+
+      test('4;2 is underline + faint, not a style subparameter', () {
+        final handler = MockEscapeHandler();
+        final parser = EscapeParser(handler);
+        parser.write('\x1b[4;2m');
+        verify(handler.setCursorUnderline());
+        verify(handler.setCursorFaint());
+        verifyNever(handler.setCursorUnderlineStyle(any));
       });
 
       test('4 alone sets single underline', () {
@@ -538,6 +547,31 @@ void main() {
         verify(parser.handler.scrollDown(1));
         verify(parser.handler.eraseChars(1));
         verify(parser.handler.insertBlankChars(1));
+      });
+    });
+
+    group('SGR underline style vs independent parameters', () {
+      test('colon subparameter selects the underline style', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[4:3m');
+        verify(parser.handler.setCursorUnderlineStyle(3));
+        verifyNever(parser.handler.setCursorUnderline());
+      });
+
+      test('semicolon parameter is an independent SGR code, not a style', () {
+        final handler = MockEscapeHandler();
+        final parser = EscapeParser(handler);
+        parser.write('\x1b[4;1m');
+        verify(handler.setCursorUnderline());
+        verify(handler.setCursorBold());
+        verifyNever(handler.setCursorUnderlineStyle(any));
+      });
+
+      test('semicolon after a colon style still applies the next code', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[4:3;1m');
+        verify(parser.handler.setCursorUnderlineStyle(3));
+        verify(parser.handler.setCursorBold());
       });
     });
   });
