@@ -6,8 +6,8 @@ mixin Disposable {
   bool get disposed => _disposed;
   bool _disposed = false;
 
-  Event get onDisposed => _onDisposed.event;
-  final _onDisposed = EventEmitter();
+  Event<void> get onDisposed => _onDisposed.event;
+  final _onDisposed = EventEmitter<void>();
 
   void register(Disposable disposable) {
     assert(!_disposed);

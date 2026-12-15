@@ -6,6 +6,10 @@ linter:
     prefer_conditional_assignment: false
 
 analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
   plugins: []
   exclude:
     - coverage/**
