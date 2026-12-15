@@ -126,182 +126,233 @@ class _TerminalSearchBarState extends State<TerminalSearchBar> {
               bottom: BorderSide(color: borderColor),
             ),
           ),
-          child: Row(
-            children: [
-              // Search input
-              Expanded(
-                child: SizedBox(
-                  height: 36,
-                  child: TextField(
-                    controller: _textController,
-                    focusNode: _searchFocusNode,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: inputTextColor,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Search...',
-                      hintStyle: TextStyle(
-                        fontSize: 14,
-                        color: isDark ? Colors.grey : Colors.grey.shade600,
-                      ),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
-                        borderSide: BorderSide(color: borderColor),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
-                        borderSide: BorderSide(color: borderColor),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
-                        borderSide: BorderSide(
-                          color: theme.colorScheme.primary,
-                          width: 2,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Below 420px, stack the bar: input on top, buttons below, so
+              // the touch targets stay on screen instead of overflowing.
+              final isNarrow = constraints.maxWidth < 420;
+              if (isNarrow) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildInput(isDark, inputTextColor, borderColor, theme),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildIconButton(
+                          Icons.keyboard_arrow_up,
+                          'Previous search result',
+                          'Previous match (Shift+F3)',
+                          widget.controller.searchPrevious,
+                          iconColor,
                         ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 12),
-
-              // Result count
-              ListenableBuilder(
-                listenable: widget.controller,
-                builder: (context, _) {
-                  final hasResults = widget.controller.hasSearchResults;
-                  final current = widget.controller.currentSearchIndex;
-                  final total = widget.controller.searchResultCount;
-
-                  if (!widget.controller.isSearching ||
-                      _textController.text.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-
-                  return SizedBox(
-                    width: 70,
-                    child: Text(
-                      hasResults ? '${current + 1}/$total' : 'No results',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: hasResults
-                            ? inputTextColor
-                            : (isDark ? Colors.orange : Colors.orange.shade700),
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(width: 8),
-
-              // Previous button - min 44x44 for touch targets
-              Semantics(
-                label: 'Previous search result',
-                button: true,
-                child: IconButton(
-                  icon: Icon(
-                    Icons.keyboard_arrow_up,
-                    size: 20,
-                    color: iconColor,
-                  ),
-                  onPressed: widget.controller.searchPrevious,
-                  padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 44, minHeight: 44),
-                  tooltip: 'Previous match (Shift+F3)',
-                ),
-              ),
-
-              // Next button - min 44x44 for touch targets
-              Semantics(
-                label: 'Next search result',
-                button: true,
-                child: IconButton(
-                  icon: Icon(
-                    Icons.keyboard_arrow_down,
-                    size: 20,
-                    color: iconColor,
-                  ),
-                  onPressed: widget.controller.searchNext,
-                  padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 44, minHeight: 44),
-                  tooltip: 'Next match (F3)',
-                ),
-              ),
-
-              const SizedBox(width: 4),
-
-              // Options menu
-              Semantics(
-                label: 'Search options',
-                button: true,
-                child: PopupMenuButton<SearchOption>(
-                  icon: Icon(
-                    Icons.tune,
-                    size: 20,
-                    color: iconColor,
-                  ),
-                  tooltip: 'Search options',
-                  padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 44, minHeight: 44),
-                  onSelected: (option) {
-                    widget.controller.toggleSearchOption(option);
-                  },
-                  itemBuilder: (context) => [
-                    _buildOptionMenuItem(
-                      SearchOption.caseSensitive,
-                      'Match Case',
-                      'Aa',
-                      widget.controller,
-                    ),
-                    _buildOptionMenuItem(
-                      SearchOption.regex,
-                      'Use Regular Expression',
-                      '.*',
-                      widget.controller,
-                    ),
-                    _buildOptionMenuItem(
-                      SearchOption.wholeWord,
-                      'Match Whole Word',
-                      'word',
-                      widget.controller,
+                        _buildIconButton(
+                          Icons.keyboard_arrow_down,
+                          'Next search result',
+                          'Next match (F3)',
+                          widget.controller.searchNext,
+                          iconColor,
+                        ),
+                        _buildOptionsButton(iconColor),
+                        _buildIconButton(
+                          Icons.close,
+                          'Close search',
+                          'Close search (Escape)',
+                          widget.onClose,
+                          iconColor,
+                        ),
+                      ],
                     ),
                   ],
-                ),
-              ),
-
-              // Close button - min 44x44 for touch targets
-              Semantics(
-                label: 'Close search',
-                button: true,
-                child: IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    size: 20,
-                    color: iconColor,
+                );
+              }
+              return Row(
+                children: [
+                  // Search input
+                  Expanded(
+                    child:
+                        _buildInput(isDark, inputTextColor, borderColor, theme),
                   ),
-                  onPressed: widget.onClose,
-                  padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 44, minHeight: 44),
-                  tooltip: 'Close search (Escape)',
-                ),
-              ),
-            ],
+
+                  const SizedBox(width: 12),
+
+                  // Result count
+                  ListenableBuilder(
+                    listenable: widget.controller,
+                    builder: (context, _) {
+                      final hasResults = widget.controller.hasSearchResults;
+                      final current = widget.controller.currentSearchIndex;
+                      final total = widget.controller.searchResultCount;
+
+                      if (!widget.controller.isSearching ||
+                          _textController.text.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return SizedBox(
+                        width: 70,
+                        child: Text(
+                          hasResults ? '${current + 1}/$total' : 'No results',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: hasResults
+                                ? inputTextColor
+                                : (isDark
+                                    ? Colors.orange
+                                    : Colors.orange.shade700),
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      );
+                    },
+                  ),
+
+                  const SizedBox(width: 8),
+
+                  // Previous button - min 44x44 for touch targets
+                  _buildIconButton(
+                    Icons.keyboard_arrow_up,
+                    'Previous search result',
+                    'Previous match (Shift+F3)',
+                    widget.controller.searchPrevious,
+                    iconColor,
+                  ),
+
+                  // Next button - min 44x44 for touch targets
+                  _buildIconButton(
+                    Icons.keyboard_arrow_down,
+                    'Next search result',
+                    'Next match (F3)',
+                    widget.controller.searchNext,
+                    iconColor,
+                  ),
+
+                  const SizedBox(width: 4),
+
+                  // Options menu
+                  _buildOptionsButton(iconColor),
+
+                  // Close button - min 44x44 for touch targets
+                  _buildIconButton(
+                    Icons.close,
+                    'Close search',
+                    'Close search (Escape)',
+                    widget.onClose,
+                    iconColor,
+                  ),
+                ],
+              );
+            },
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildInput(
+      bool isDark, Color inputTextColor, Color borderColor, ThemeData theme) {
+    return SizedBox(
+      height: 36,
+      child: TextField(
+        controller: _textController,
+        focusNode: _searchFocusNode,
+        style: TextStyle(
+          fontSize: 14,
+          color: inputTextColor,
+        ),
+        decoration: InputDecoration(
+          hintText: 'Search...',
+          hintStyle: TextStyle(
+            fontSize: 14,
+            color: isDark ? Colors.grey : Colors.grey.shade600,
+          ),
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: BorderSide(color: borderColor),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: BorderSide(color: borderColor),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: BorderSide(
+              color: theme.colorScheme.primary,
+              width: 2,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIconButton(
+    IconData icon,
+    String semanticsLabel,
+    String tooltip,
+    VoidCallback? onPressed,
+    Color iconColor,
+  ) {
+    return Semantics(
+      label: semanticsLabel,
+      button: true,
+      child: IconButton(
+        icon: Icon(
+          icon,
+          size: 20,
+          color: iconColor,
+        ),
+        onPressed: onPressed,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        tooltip: tooltip,
+      ),
+    );
+  }
+
+  Widget _buildOptionsButton(Color iconColor) {
+    return Semantics(
+      label: 'Search options',
+      button: true,
+      child: PopupMenuButton<SearchOption>(
+        icon: Icon(
+          Icons.tune,
+          size: 20,
+          color: iconColor,
+        ),
+        tooltip: 'Search options',
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        onSelected: (option) {
+          widget.controller.toggleSearchOption(option);
+        },
+        itemBuilder: (context) => [
+          _buildOptionMenuItem(
+            SearchOption.caseSensitive,
+            'Match Case',
+            'Aa',
+            widget.controller,
+          ),
+          _buildOptionMenuItem(
+            SearchOption.regex,
+            'Use Regular Expression',
+            '.*',
+            widget.controller,
+          ),
+          _buildOptionMenuItem(
+            SearchOption.wholeWord,
+            'Match Whole Word',
+            'word',
+            widget.controller,
+          ),
+        ],
       ),
     );
   }

@@ -10,6 +10,7 @@ void main() {
 
     testWidgets('Given basic render, When mounted, Then shows search input',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -28,6 +29,7 @@ void main() {
 
     testWidgets('Given custom colors, When rendering, Then uses custom colors',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -55,6 +57,7 @@ void main() {
 
     testWidgets('Given autoFocus=true, When rendered, Then auto focuses input',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -80,6 +83,7 @@ void main() {
     testWidgets(
         'Given has search results, When click next, Then navigates to next result',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -113,6 +117,7 @@ void main() {
     testWidgets(
         'Given has search results, When click previous, Then navigates to previous result',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -146,6 +151,7 @@ void main() {
 
     testWidgets('Given input text, When text changes, Then triggers search',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -177,6 +183,7 @@ void main() {
     testWidgets(
         'Given no search results, When displaying result count, Then shows "No results"',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -201,6 +208,7 @@ void main() {
     testWidgets(
         'Given empty search box, When rendering, Then hides result count',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -222,6 +230,7 @@ void main() {
     testWidgets(
         'Given search options, When click options menu, Then shows options',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -257,6 +266,7 @@ void main() {
     testWidgets(
         'Given search option, When toggle option, Then updates search options',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -300,6 +310,7 @@ void main() {
     testWidgets(
         'Given onClose callback, When close button pressed, Then calls onClose',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -330,6 +341,7 @@ void main() {
 
     testWidgets('Given escape key, When pressed, Then calls onClose callback',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -357,6 +369,7 @@ void main() {
 
     testWidgets('Given has results, When displaying, Then shows result count',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -382,6 +395,7 @@ void main() {
     testWidgets(
         'Given autoFocus=false, When rendered, Then does not auto focus input',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -404,6 +418,7 @@ void main() {
 
     testWidgets('Given search bar, When rendered, Then shows hint text',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -423,6 +438,7 @@ void main() {
     testWidgets(
         'Given controller not searching, When rendered, Then hides search bar content',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -443,6 +459,7 @@ void main() {
     testWidgets(
         'Given multiple search cycles, When navigate through results, Then cycles correctly',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = testViewSize;
       addTearDown(() => tester.view.resetPhysicalSize());
       addTearDown(() => tester.view.resetDevicePixelRatio());
@@ -470,6 +487,35 @@ void main() {
         await tester.pump();
         expect(controller.currentSearchIndex, equals(i + 1 > 3 ? 0 : i + 1));
       }
+    });
+  });
+
+  group('TerminalSearchBar on narrow viewports', () {
+    testWidgets(
+        'Given a 320px-wide viewport, When rendering, '
+        'Then the bar lays out without overflow', (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(320, 800);
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+
+      final terminal = Terminal();
+      terminal.write('a b c d e');
+      final controller = TerminalController();
+      controller.onGetText = () => terminal.buffer.getText();
+      controller.openSearch();
+      controller.search(' ');
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: TerminalSearchBar(controller: controller),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(Icons.tune), findsOneWidget);
     });
   });
 }
