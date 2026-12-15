@@ -1434,12 +1434,15 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
     final imageData = CellImage.packImageData(imageId, placementId);
 
     // Mark cells in the image area
-    for (var dy = 0; dy < height && y + dy < buffer.height; dy++) {
-      if (y + dy >= lines.length) continue;
-      final bufferLine = lines[y + dy];
+    for (var dy = 0; dy < height; dy++) {
+      final row = y + dy;
+      if (row < 0 || row >= lines.length) continue;
+      final bufferLine = lines[row];
 
-      for (var dx = 0; dx < width && x + dx < buffer.viewWidth; dx++) {
-        bufferLine.setImageData(dx, imageData);
+      for (var dx = 0; dx < width; dx++) {
+        final col = x + dx;
+        if (col < 0 || col >= buffer.viewWidth) continue;
+        bufferLine.setImageData(col, imageData);
       }
     }
   }

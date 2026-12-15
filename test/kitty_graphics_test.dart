@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kterm/kterm.dart';
 
@@ -82,6 +83,23 @@ void main() {
         expect(unpackedImageId, equals(imageId));
         expect(unpackedPlacementId, equals(placementId));
       });
+    });
+  });
+
+  group('Image placement cells', () {
+    test('marks cells at the requested x/y position', () async {
+      final terminal = Terminal();
+      final payload = base64Encode([255, 0, 0, 255]);
+      terminal.write('\x1b_Ga=t,f=32,s=1,v=1,x=3,y=1;$payload\x1b\\');
+
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      expect(terminal.graphicsManager.placements.length, equals(1));
+      expect(terminal.graphicsManager.placements.values.single.x, equals(3));
+      expect(terminal.graphicsManager.placements.values.single.y, equals(1));
+      expect(terminal.buffer.lines[1].getImageData(3), isNonZero);
+      expect(terminal.buffer.lines[1].getImageData(0), equals(0));
+      expect(terminal.buffer.lines[0].getImageData(0), equals(0));
     });
   });
 }
