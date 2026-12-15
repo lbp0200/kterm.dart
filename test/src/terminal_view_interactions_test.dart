@@ -597,4 +597,343 @@ void main() {
   // covered here: RenderTerminal's stick-to-bottom correction races with
   // jumpTo in tests, making the assertion flaky. _scrollToBottom itself is
   // exercised by the IME tests above.
+
+  group('RenderTerminal properties & geometry', () {
+    TerminalViewState stateOf(WidgetTester tester) =>
+        tester.state<TerminalViewState>(find.byType(TerminalView));
+
+    Future<void> pumpRenderView(
+      WidgetTester tester, {
+      required Terminal terminal,
+      EdgeInsets padding = EdgeInsets.zero,
+      bool autoResize = true,
+      TerminalStyle textStyle = const TerminalStyle(),
+      TerminalTheme theme = TerminalThemes.defaultTheme,
+      bool alwaysShowCursor = false,
+      TerminalCursorType cursorType = TerminalCursorType.block,
+      TextScaler? textScaler,
+      ScrollController? scrollController,
+    }) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: TerminalView(
+            terminal,
+            padding: padding,
+            autoResize: autoResize,
+            textStyle: textStyle,
+            textScaler: textScaler,
+            theme: theme,
+            cursorType: cursorType,
+            alwaysShowCursor: alwaysShowCursor,
+            scrollController: scrollController,
+          ),
+        ),
+      ));
+      await tester.pump();
+    }
+
+    testWidgets(
+        'Given the view with widget padding, When built, Then the render '
+        'object is inset by the padding (Container applies it)',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+
+      final terminal = Terminal();
+      await pumpRenderView(tester, terminal: terminal);
+      final full = stateOf(tester).renderTerminal.size;
+      expect(full, const Size(800, 600));
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: TerminalView(
+            terminal,
+            padding: const EdgeInsets.only(left: 10, top: 5),
+          ),
+        ),
+      ));
+      await tester.pump();
+
+      final inset = stateOf(tester).renderTerminal.size;
+      expect(inset.width, full.width - 10);
+      expect(inset.height, full.height - 5);
+    });
+
+    testWidgets(
+        'Given MediaQuery view padding, When built, Then getOffset includes '
+        'the padding and reflects the cell grid', (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+
+      final terminal = Terminal();
+
+      Future<void> pumpWithPadding(EdgeInsets padding) async {
+        await tester.pumpWidget(MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(padding: padding),
+            child: TerminalView(terminal),
+          ),
+        ));
+        await tester.pump();
+      }
+
+      await pumpWithPadding(EdgeInsets.zero);
+      final render = stateOf(tester).renderTerminal;
+      final cell = render.cellSize;
+      final before = render.getOffset(const CellOffset(2, 3));
+      expect(before.dx, closeTo(2 * cell.width, 0.01));
+
+      // Changing the view padding runs the padding setter: getOffset shifts
+      // by the new inset.
+      await pumpWithPadding(const EdgeInsets.only(left: 10, top: 5));
+      final after = stateOf(tester).renderTerminal.getOffset(
+            const CellOffset(2, 3),
+          );
+      expect(after.dx, closeTo(before.dx + 10, 0.01));
+      expect(after.dy, closeTo(before.dy + 5, 0.01));
+    });
+
+    testWidgets(
+        'Given the view, When textScaler grows, Then cellSize grows and the '
+        'lineHeight getter agrees', (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+
+      final terminal = Terminal();
+      await pumpRenderView(
+        tester,
+        terminal: terminal,
+        textScaler: TextScaler.noScaling,
+      );
+      final render = stateOf(tester).renderTerminal;
+      final h1 = render.cellSize.height;
+      expect(render.lineHeight, closeTo(h1, 0.01));
+
+      await pumpRenderView(
+        tester,
+        terminal: terminal,
+        textScaler: TextScaler.linear(2),
+      );
+      final h2 = stateOf(tester).renderTerminal.cellSize.height;
+      expect(h2, greaterThan(h1));
+    });
+
+    testWidgets(
+        'Given the view, When cursorType changes, Then the view keeps '
+        'rendering', (tester) async {
+      final terminal = Terminal();
+      await pumpRenderView(
+        tester,
+        terminal: terminal,
+        cursorType: TerminalCursorType.block,
+      );
+      expect(find.byType(TerminalView), findsOneWidget);
+
+      await pumpRenderView(
+        tester,
+        terminal: terminal,
+        cursorType: TerminalCursorType.underline,
+      );
+      expect(find.byType(TerminalView), findsOneWidget);
+    });
+
+    testWidgets(
+        'Given the view on one terminal, When swapped to another, Then the '
+        'new terminal is resized to the same viewport', (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+
+      final first = Terminal();
+      await pumpRenderView(tester, terminal: first);
+      final width = first.viewWidth;
+      final height = first.viewHeight;
+      expect(width, greaterThan(0));
+
+      final second = Terminal();
+      await pumpRenderView(tester, terminal: second);
+
+      expect(second.viewWidth, width);
+      expect(second.viewHeight, height);
+    });
+
+    testWidgets(
+        'Given autoResize, When the surface changes, Then the terminal is '
+        'resized; with autoResize off it is not', (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+
+      final terminal = Terminal();
+      await pumpRenderView(tester, terminal: terminal, autoResize: true);
+      final w1 = terminal.viewWidth;
+
+      tester.view.physicalSize = const Size(600, 400);
+      await pumpRenderView(tester, terminal: terminal, autoResize: true);
+      final w2 = terminal.viewWidth;
+      expect(w2, isNot(w1));
+
+      tester.view.physicalSize = const Size(700, 500);
+      await pumpRenderView(tester, terminal: terminal, autoResize: false);
+      expect(terminal.viewWidth, w2);
+    });
+
+    testWidgets(
+        'Given the view, When textStyle font size grows, Then cellSize '
+        'grows with it', (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+
+      final terminal = Terminal();
+      await pumpRenderView(
+        tester,
+        terminal: terminal,
+        textStyle: const TerminalStyle(fontSize: 12),
+      );
+      final h1 = stateOf(tester).renderTerminal.cellSize.height;
+
+      await pumpRenderView(
+        tester,
+        terminal: terminal,
+        textStyle: const TerminalStyle(fontSize: 20),
+      );
+      final h2 = stateOf(tester).renderTerminal.cellSize.height;
+
+      expect(h2, greaterThan(h1));
+    });
+
+    testWidgets(
+        'Given the view, When theme/alwaysShowCursor change, Then the view '
+        'keeps rendering', (tester) async {
+      final terminal = Terminal();
+      await pumpRenderView(
+        tester,
+        terminal: terminal,
+        theme: TerminalThemes.defaultTheme,
+        alwaysShowCursor: false,
+      );
+      expect(find.byType(TerminalView), findsOneWidget);
+
+      await pumpRenderView(
+        tester,
+        terminal: terminal,
+        theme: TerminalThemes.whiteOnBlack,
+        alwaysShowCursor: true,
+      );
+      expect(find.byType(TerminalView), findsOneWidget);
+    });
+
+    testWidgets(
+        'Given the render object, When onEditableRect is set and the '
+        'terminal changes, Then the callback fires with the cursor rect',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+
+      final rects = <Rect>[];
+      final caretRects = <Rect>[];
+      final terminal = Terminal();
+      await pumpRenderView(tester, terminal: terminal);
+
+      final render = stateOf(tester).renderTerminal;
+      render.onEditableRect = (rect, caret) {
+        rects.add(rect);
+        caretRects.add(caret);
+      };
+
+      terminal.write('hello');
+      await tester.pump();
+
+      expect(rects, isNotEmpty);
+      expect(caretRects, isNotEmpty);
+      expect(caretRects.first.width, greaterThan(0));
+    });
+
+    testWidgets(
+        'Given the view with one scroll controller, When swapped to another, '
+        'Then the new controller drives the viewport', (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+
+      final terminal = Terminal();
+      final first = ScrollController();
+      final second = ScrollController();
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+
+      await pumpRenderView(
+        tester,
+        terminal: terminal,
+        scrollController: first,
+      );
+      terminal.write(List.filled(100, '\n').join());
+      await tester.pump();
+
+      first.jumpTo(50);
+      await tester.pump();
+      expect(first.offset, 50);
+
+      double dy() =>
+          stateOf(tester).renderTerminal.getOffset(const CellOffset(0, 0)).dy;
+      expect(dy(), closeTo(-50, 0.01));
+
+      // Swapping controllers rebuilds the viewport. The framework reuses
+      // the ScrollPosition (ScrollableState.didUpdateWidget only detaches
+      // and re-attaches the controller), so the view keeps tracking it.
+      await pumpRenderView(
+        tester,
+        terminal: terminal,
+        scrollController: second,
+      );
+      second.jumpTo(120);
+      await tester.pump();
+      expect(second.offset, 120);
+
+      // The render object tracks the active position: row 0 sits 120px
+      // above the viewport top (not 50px from the previous jump).
+      expect(dy(), closeTo(-120, 0.01));
+    });
+
+    testWidgets(
+        'Given the view scrolled up, When the terminal writes, Then the '
+        'view does not jump back to the bottom', (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+
+      final terminal = Terminal();
+      await pumpRenderView(tester, terminal: terminal);
+
+      // Enough content to scroll.
+      terminal.write(List.filled(100, '\n').join());
+      await tester.pump();
+
+      final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+      scrollable.position.jumpTo(100.0);
+      await tester.pump();
+      expect(scrollable.position.pixels, 100.0);
+
+      // Writing while scrolled up must not yank the view to the bottom
+      // (stick-to-bottom correction only runs while stuck to the bottom).
+      terminal.write('\n\n\n');
+      await tester.pump();
+
+      expect(scrollable.position.pixels, 100.0);
+    });
+  });
 }
