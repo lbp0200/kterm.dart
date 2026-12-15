@@ -114,7 +114,14 @@ void main() {
       final terminal = Terminal();
       // 0xff0000ff (RGBA red) base64 without '=' padding: /wAA/w
       terminal.write('\x1b_Ga=t,f=32,s=1,v=1;/wAA/w\x1b\\');
-      await Future.delayed(const Duration(milliseconds: 100));
+      // Image decoding is async; a fixed delay can time out under load (the
+      // full suite runs randomized/parallel), so poll until the placement
+      // lands instead.
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (terminal.graphicsManager.placements.isEmpty &&
+          DateTime.now().isBefore(deadline)) {
+        await Future.delayed(const Duration(milliseconds: 10));
+      }
       expect(terminal.graphicsManager.placements.length, equals(1));
     });
   });
