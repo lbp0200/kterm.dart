@@ -125,7 +125,7 @@ class _LineReflow {
       }
 
       for (var anchor in line.anchors.toList()) {
-        if (anchor.x >= from && anchor.x <= from + cellsToCopy) {
+        if (anchor.x >= from && anchor.x < from + cellsToCopy) {
           _builder.addAnchor(anchor, anchor.x - from);
         }
       }

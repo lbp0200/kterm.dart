@@ -169,4 +169,21 @@ void main() {
     // After final resize to 80, original text should be intact
     expect(terminal.buffer.lines[0].toString(), text);
   });
+
+  test('reflow() keeps chunk-boundary anchors on the following line', () {
+    final terminal = Terminal();
+    terminal.resize(10, 3);
+    terminal.write('abcdefghijklmnopqrst');
+
+    final wrappedLine = terminal.buffer.lines[1];
+    final anchors = [for (var i = 0; i < 10; i++) wrappedLine.createAnchor(i)];
+
+    terminal.resize(5, 3);
+
+    for (var i = 0; i < 10; i++) {
+      final line = terminal.buffer.lines[2 + i ~/ 5];
+      expect(anchors[i].line, same(line), reason: 'anchor $i owner');
+      expect(anchors[i].x, equals(i % 5), reason: 'anchor $i x');
+    }
+  });
 }
