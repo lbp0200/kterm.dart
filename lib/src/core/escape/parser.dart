@@ -422,6 +422,7 @@ class EscapeParser {
 
     if (_csi.params.isNotEmpty) {
       y = _csi.params[0];
+      if (y == 0) y = 1; // omitted/zero defaults to the first row
     }
 
     handler.setCursorY(y - 1);
@@ -434,9 +435,13 @@ class EscapeParser {
     var row = 1;
     var col = 1;
 
-    if (_csi.params.length == 2) {
-      row = _csi.params[0];
-      col = _csi.params[1];
+    if (_csi.params.isNotEmpty) {
+      final value = _csi.params[0];
+      if (value > 0) row = value;
+    }
+    if (_csi.params.length >= 2) {
+      final value = _csi.params[1];
+      if (value > 0) col = value;
     }
 
     handler.setCursor(col - 1, row - 1);
@@ -774,10 +779,12 @@ class EscapeParser {
     if (_csi.params.length > 2) return;
 
     if (_csi.params.isNotEmpty) {
-      top = _csi.params[0];
+      final topValue = _csi.params[0];
+      if (topValue > 0) top = topValue;
 
       if (_csi.params.length == 2) {
-        bottom = _csi.params[1] - 1;
+        final bottomValue = _csi.params[1];
+        if (bottomValue > 0) bottom = bottomValue - 1;
       }
     }
 
@@ -985,6 +992,7 @@ class EscapeParser {
 
     if (_csi.params.isNotEmpty) {
       amount = _csi.params[0];
+      if (amount == 0) amount = 1;
     }
 
     handler.insertLines(amount);
@@ -998,6 +1006,7 @@ class EscapeParser {
 
     if (_csi.params.isNotEmpty) {
       amount = _csi.params[0];
+      if (amount == 0) amount = 1;
     }
 
     handler.deleteLines(amount);
@@ -1011,6 +1020,7 @@ class EscapeParser {
 
     if (_csi.params.isNotEmpty) {
       amount = _csi.params[0];
+      if (amount == 0) amount = 1;
     }
 
     handler.deleteChars(amount);
@@ -1035,6 +1045,7 @@ class EscapeParser {
 
     if (_csi.params.isNotEmpty) {
       amount = _csi.params[0];
+      if (amount == 0) amount = 1;
     }
 
     handler.scrollUp(amount);
@@ -1048,6 +1059,7 @@ class EscapeParser {
 
     if (_csi.params.isNotEmpty) {
       amount = _csi.params[0];
+      if (amount == 0) amount = 1;
     }
 
     handler.scrollDown(amount);
@@ -1061,6 +1073,7 @@ class EscapeParser {
 
     if (_csi.params.isNotEmpty) {
       amount = _csi.params[0];
+      if (amount == 0) amount = 1;
     }
 
     handler.eraseChars(amount);
@@ -1078,6 +1091,7 @@ class EscapeParser {
 
     if (_csi.params.isNotEmpty) {
       amount = _csi.params[0];
+      if (amount == 0) amount = 1;
     }
 
     handler.insertBlankChars(amount);

@@ -238,6 +238,52 @@ void main() {
       );
     });
   });
+  group('TerminalKeyboardEvent', () {
+    TerminalKeyboardEvent event() {
+      final terminal = Terminal();
+      return TerminalKeyboardEvent(
+        key: TerminalKey.home,
+        shift: false,
+        ctrl: false,
+        alt: false,
+        state: terminal,
+        altBuffer: false,
+        platform: TerminalTargetPlatform.macos,
+      );
+    }
+
+    test('copyWith replaces only the given fields', () {
+      final original = event();
+      final copy = original.copyWith(
+        key: TerminalKey.end,
+        shift: true,
+        ctrl: true,
+        alt: true,
+        altBuffer: true,
+        platform: TerminalTargetPlatform.linux,
+      );
+
+      expect(copy.key, equals(TerminalKey.end));
+      expect(copy.shift, isTrue);
+      expect(copy.ctrl, isTrue);
+      expect(copy.alt, isTrue);
+      expect(copy.altBuffer, isTrue);
+      expect(copy.platform, equals(TerminalTargetPlatform.linux));
+      expect(copy.state, same(original.state));
+      expect(original.key, equals(TerminalKey.home));
+      expect(original.shift, isFalse);
+    });
+
+    test('toString includes every field', () {
+      final text = event().toString();
+      expect(text, contains('key: TerminalKey.home'));
+      expect(text, contains('shift: false'));
+      expect(text, contains('ctrl: false'));
+      expect(text, contains('alt: false'));
+      expect(text, contains('altBuffer: false'));
+      expect(text, contains('platform: TerminalTargetPlatform.macos'));
+    });
+  });
 }
 
 class _FixedHandler implements TerminalInputHandler {

@@ -39,4 +39,19 @@ key Home +Ansi : "ANSI"
           'PLAIN');
     });
   });
+
+  group('Keytab.toString()', () {
+    test('includes the name and every record', () {
+      final parsed = Keytab.parse(r'''
+key Home : "HOME"
+key End : "END"
+''');
+      final keytab = Keytab(name: 'my-tab', records: parsed.records);
+      final text = keytab.toString();
+
+      expect(text, contains('keyboard "my-tab"'));
+      expect(text, contains('Home'));
+      expect(text, contains('End'));
+    });
+  });
 }

@@ -472,5 +472,73 @@ void main() {
         verify(handler.graphicsCommandEnd());
       });
     });
+
+    group('CSI omitted/zero default parameters', () {
+      test('CUP with a single parameter sets the row and column 1', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[5H');
+        verify(parser.handler.setCursor(0, 4));
+      });
+
+      test('HVP with a single parameter sets the row and column 1', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[5f');
+        verify(parser.handler.setCursor(0, 4));
+      });
+
+      test('CUP with two parameters is 1-based', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[3;5H');
+        verify(parser.handler.setCursor(4, 2));
+      });
+
+      test('CUP with zero parameters goes home', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[0;0H');
+        verify(parser.handler.setCursor(0, 0));
+      });
+
+      test('CUP with no parameters goes home', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[H');
+        verify(parser.handler.setCursor(0, 0));
+      });
+
+      test('VPA 0 defaults to the first row', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[0d');
+        verify(parser.handler.setCursorY(0));
+      });
+
+      test('DECSTBM 0;0 resets to full-screen margins', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[0;0r');
+        verify(parser.handler.setMargins(0, null));
+      });
+
+      test('DECSTBM 2;5 sets 0-based margins', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[2;5r');
+        verify(parser.handler.setMargins(1, 4));
+      });
+
+      test('IL/DL/DCH/SU/SD/ECH/ICH treat 0 as 1', () {
+        final parser = EscapeParser(MockEscapeHandler());
+        parser.write('\x1b[0L');
+        parser.write('\x1b[0M');
+        parser.write('\x1b[0P');
+        parser.write('\x1b[0S');
+        parser.write('\x1b[0T');
+        parser.write('\x1b[0X');
+        parser.write('\x1b[0@');
+        verify(parser.handler.insertLines(1));
+        verify(parser.handler.deleteLines(1));
+        verify(parser.handler.deleteChars(1));
+        verify(parser.handler.scrollUp(1));
+        verify(parser.handler.scrollDown(1));
+        verify(parser.handler.eraseChars(1));
+        verify(parser.handler.insertBlankChars(1));
+      });
+    });
   });
 }
