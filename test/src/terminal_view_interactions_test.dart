@@ -468,6 +468,131 @@ void main() {
     });
   });
 
+  group('RenderTerminal selection & painting', () {
+    testWidgets(
+        'Given terminal content, When a mouse drags, '
+        'Then characters are selected on the real RenderTerminal',
+        (tester) async {
+      final output = <String>[];
+      final ctrl = TerminalController();
+      addTearDown(ctrl.dispose);
+      final terminal = await pumpView(tester, output: output, controller: ctrl);
+      terminal.write('hello world');
+      await tester.pump();
+
+      // Mouse pan -> onDragStart selectCharacters(from) + onDragUpdate
+      // selectCharacters(from, to).
+      final gesture = await tester.startGesture(
+        const Offset(5, 8),
+        kind: PointerDeviceKind.mouse,
+        buttons: kPrimaryButton,
+      );
+      await gesture.moveBy(const Offset(40, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+
+      expect(ctrl.selection, isNotNull);
+    });
+
+    testWidgets(
+        'Given a long word, When long-pressing and moving, '
+        'Then the merged word range is selected', (tester) async {
+      final output = <String>[];
+      final ctrl = TerminalController();
+      addTearDown(ctrl.dispose);
+      final terminal = await pumpView(tester, output: output, controller: ctrl);
+      // One long word so any cell on row 0 is inside the word boundary.
+      terminal.write('w' * 30);
+      await tester.pump();
+
+      final gesture = await tester.startGesture(const Offset(5, 8));
+      await tester.pump(const Duration(milliseconds: 600)); // long press fires
+      await gesture.moveBy(const Offset(40, 0)); // onLongPressMoveUpdate
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+
+      // selectWord(from) then selectWord(from, to) -> merge branch.
+      expect(ctrl.selection, isNotNull);
+    });
+
+    testWidgets(
+        'Given a selection, When the view paints, '
+        'Then _paintSelection runs without error', (tester) async {
+      final output = <String>[];
+      final ctrl = TerminalController();
+      addTearDown(ctrl.dispose);
+      final terminal = await pumpView(tester, output: output, controller: ctrl);
+      terminal.write('hello world');
+      await tester.pump();
+
+      ctrl.setSelection(
+        terminal.buffer.createAnchorFromOffset(CellOffset(0, 0)),
+        terminal.buffer.createAnchorFromOffset(CellOffset(5, 0)),
+      );
+      await tester.pump(); // paint -> _paintSelection + _paintSegment
+
+      expect(ctrl.selection, isNotNull);
+    });
+
+    testWidgets(
+        'Given an active search with matches, When the view paints, '
+        'Then _paintSearchHighlights runs without error', (tester) async {
+      final output = <String>[];
+      final ctrl = TerminalController();
+      addTearDown(ctrl.dispose);
+      final terminal = await pumpView(tester, output: output, controller: ctrl);
+      terminal.write('hello world hello');
+      await tester.pump();
+
+      ctrl.openSearch();
+      ctrl.search('hello');
+      await tester.pump(); // paint -> _paintSearchHighlights
+
+      expect(ctrl.isSearching, isTrue);
+      expect(ctrl.hasSearchResults, isTrue);
+    });
+
+    testWidgets(
+        'Given a highlight, When the view paints, '
+        'Then _paintHighlights runs without error', (tester) async {
+      final output = <String>[];
+      final ctrl = TerminalController();
+      addTearDown(ctrl.dispose);
+      final terminal = await pumpView(tester, output: output, controller: ctrl);
+      terminal.write('hello world');
+      await tester.pump();
+
+      ctrl.highlight(
+        p1: terminal.buffer.createAnchorFromOffset(CellOffset(0, 0)),
+        p2: terminal.buffer.createAnchorFromOffset(CellOffset(5, 0)),
+        color: const Color(0xFFFF0000),
+      );
+      await tester.pump(); // paint -> _paintHighlights + _paintSegment
+
+      expect(ctrl.highlights, isNotEmpty);
+    });
+
+    testWidgets(
+        'Given an IME composition, When the view paints, '
+        'Then _paintComposingText runs without error', (tester) async {
+      final output = <String>[];
+      await pumpView(tester, output: output);
+      await focusView(tester);
+
+      binding.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'ni',
+          selection: TextSelection.collapsed(offset: 2),
+          composing: TextRange(start: 0, end: 2),
+        ),
+      );
+      await binding.idle();
+      await tester.pump(); // paint -> _paintComposingText (paragraph build)
+    });
+  });
+
   // NOTE: the _onKeyboardShow -> _scrollToBottom path is intentionally not
   // covered here: RenderTerminal's stick-to-bottom correction races with
   // jumpTo in tests, making the assertion flaky. _scrollToBottom itself is
