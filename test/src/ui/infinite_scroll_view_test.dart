@@ -21,6 +21,59 @@ void main() {
         expect(find.text('Test Content'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'Given InfiniteScrollView, When scrolled, '
+      'Then onScroll is notified with the new offset',
+      (tester) async {
+        final offsets = <double>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: InfiniteScrollView(
+              onScroll: offsets.add,
+              child: const SizedBox(width: 100, height: 100),
+            ),
+          ),
+        );
+
+        final scrollable =
+            tester.state<ScrollableState>(find.byType(Scrollable));
+        scrollable.position.jumpTo(123.0);
+        await tester.pump();
+
+        // _onScroll forwards the scroll offset to the callback.
+        expect(offsets, contains(123.0));
+      },
+    );
+
+    testWidgets(
+      'Given InfiniteScrollView rebuilt with a new callback, When scrolled, '
+      'Then the new onScroll is used and the old one is not',
+      (tester) async {
+        final first = <double>[];
+        final second = <double>[];
+        const child = SizedBox(width: 100, height: 100);
+
+        await tester.pumpWidget(
+          MaterialApp(
+              home: InfiniteScrollView(onScroll: first.add, child: child)),
+        );
+        // Rebuild with a different callback -> updateRenderObject -> the
+        // onScroll setter swaps the stored callback.
+        await tester.pumpWidget(
+          MaterialApp(
+              home: InfiniteScrollView(onScroll: second.add, child: child)),
+        );
+
+        final scrollable =
+            tester.state<ScrollableState>(find.byType(Scrollable));
+        scrollable.position.jumpTo(456.0);
+        await tester.pump();
+
+        expect(first, isEmpty);
+        expect(second, contains(456.0));
+      },
+    );
   });
 
   group('PointerInput', () {
