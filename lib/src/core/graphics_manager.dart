@@ -149,13 +149,16 @@ class GraphicsManager {
 
   /// Convert img.Image to ui.Image
   Future<ui.Image> _convertToUiImage(img.Image image) async {
-    final bytes = image.getBytes();
+    // Decoded GIF frames are RGB or palette-indexed, not RGBA; convert them
+    // explicitly so the byte layout matches PixelFormat.rgba8888.
+    final rgba = image.convert(format: img.Format.uint8, numChannels: 4);
+    final bytes = rgba.getBytes(order: img.ChannelOrder.rgba);
     final completer = ui.ImmutableBuffer.fromUint8List(bytes);
     final buffer = await completer;
     final descriptor = ui.ImageDescriptor.raw(
       buffer,
-      width: image.width,
-      height: image.height,
+      width: rgba.width,
+      height: rgba.height,
       pixelFormat: ui.PixelFormat.rgba8888,
     );
     final codec = await descriptor.instantiateCodec();
@@ -186,8 +189,8 @@ class GraphicsManager {
       for (int i = 0; i < numFrames; i++) {
         final frame = decoded.frames[i];
         totalSizeBytes += (frame.width * frame.height * 4);
-        // GIF frame delay is in centiseconds, convert to milliseconds
-        final delay = frame.frameDuration * 10;
+        // image >= 4.x exposes frameDuration already converted to ms.
+        final delay = frame.frameDuration;
         frameDelays.add(delay > 0 ? delay : 100); // Default to 100ms
       }
     } else {
@@ -301,6 +304,7 @@ class GraphicsManager {
     if (entry != null) {
       _currentMemoryBytes -= entry.sizeBytes;
     }
+    _currentFrameIndex.remove(imageId);
 
     // Remove all placements for this image
     _placements.removeWhere((_, placement) => placement.imageId == imageId);
@@ -310,6 +314,7 @@ class GraphicsManager {
   void clear() {
     _images.clear();
     _placements.clear();
+    _currentFrameIndex.clear();
     _currentMemoryBytes = 0;
     _nextImageId = 1;
     _nextPlacementId = 1;
