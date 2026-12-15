@@ -166,5 +166,54 @@ void main() {
       await tester.pump();
       expect(find.byType(GestureDetector), findsOneWidget);
     });
+
+    testWidgets(
+        'Given the view, When a command is tapped, Then its item is marked '
+        'selected', (tester) async {
+      final debugger = TerminalDebugger()..write('\x1b[31m');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: TerminalDebuggerView(debugger)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(GestureDetector).first);
+      await tester.pump();
+
+      final item = tester.widget<CommandItem>(find.byType(CommandItem).first);
+      expect(item.selected, isTrue);
+    });
+
+    testWidgets(
+        'Given a selected command, When tapped again, Then the item is '
+        'deselected (setState runs, so the highlight repaints)',
+        (tester) async {
+      final debugger = TerminalDebugger()..write('\x1b[31m');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: TerminalDebuggerView(debugger)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(GestureDetector).first);
+      await tester.pump();
+      expect(
+        tester.widget<CommandItem>(find.byType(CommandItem).first).selected,
+        isTrue,
+      );
+
+      await tester.tap(find.byType(GestureDetector).first);
+      await tester.pump();
+
+      // Before the fix this stayed selected: `selectedCommand = null` ran
+      // without setState, so the view never rebuilt and _CommandItem never
+      // received selected=false.
+      expect(
+        tester.widget<CommandItem>(find.byType(CommandItem).first).selected,
+        isFalse,
+      );
+    });
   });
 }

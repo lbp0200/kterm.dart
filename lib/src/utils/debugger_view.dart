@@ -56,16 +56,18 @@ class _TerminalDebuggerViewState extends State<TerminalDebuggerView> {
       itemCount: commands.length,
       itemBuilder: (context, index) {
         final command = commands[index];
-        return _CommandItem(
+        return CommandItem(
           index,
           command,
           selected: selectedCommand == index,
           onTap: () {
-            if (selectedCommand == index) {
-              selectedCommand = null;
-            } else {
-              setState(() => selectedCommand = index);
-            }
+            setState(() {
+              if (selectedCommand == index) {
+                selectedCommand = null;
+              } else {
+                selectedCommand = index;
+              }
+            });
             widget.onSeek?.call(selectedCommand);
           },
         );
@@ -74,10 +76,11 @@ class _TerminalDebuggerViewState extends State<TerminalDebuggerView> {
   }
 }
 
-class _CommandItem extends StatelessWidget {
-  const _CommandItem(
+class CommandItem extends StatelessWidget {
+  const CommandItem(
     this.index,
     this.command, {
+    super.key,
     this.onTap,
     this.selected = false,
   });
