@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
+import 'package:kitty_protocol/kitty_protocol.dart';
 import 'package:kterm/core.dart';
 import 'package:kterm/src/utils/ascii.dart';
 
@@ -1063,6 +1064,138 @@ void main() {
 
       expect(terminal.buffer.lines[0].toString().trim(), isEmpty);
       expect(terminal.buffer.lines[1].toString().trim(), isEmpty);
+    });
+  });
+
+  group('Terminal.cursor & mode edge branches', () {
+    test(
+        'Given the terminal, When CSI n B (cursor down), Then moveCursorY moves down',
+        () {
+      final terminal = Terminal();
+      terminal.write('\x1b[3B'); // Cursor Down 3
+      expect(terminal.buffer.cursorY, 3);
+    });
+
+    test(
+        'Given the terminal, When CSI n A (cursor up), Then moveCursorY moves up',
+        () {
+      final terminal = Terminal();
+      terminal.write('\x1b[5B'); // down 5 -> y=5
+      terminal.write('\x1b[2A'); // up 2 -> y=3
+      expect(terminal.buffer.cursorY, 3);
+    });
+
+    test(
+        'Given the terminal, When CSI n E (CNL), Then cursorNextLine moves down and resets the column',
+        () {
+      final terminal = Terminal();
+      terminal.write('abc'); // x=3
+      terminal.write('\x1b[2E'); // CNL 2 -> y=2, x=0
+      expect(terminal.buffer.cursorY, 2);
+      expect(terminal.buffer.cursorX, 0);
+    });
+
+    test(
+        'Given the terminal, When CSI n F (CPL), Then cursorPrecedingLine moves up and resets the column',
+        () {
+      final terminal = Terminal();
+      terminal.write('\x1b[5B'); // y=5
+      terminal.write('abc'); // x=3
+      terminal.write('\x1b[2F'); // CPL 2 -> y=3, x=0
+      expect(terminal.buffer.cursorY, 3);
+      expect(terminal.buffer.cursorX, 0);
+    });
+
+    test(
+        'Given text on the line, When CSI 2 K (EL all), Then eraseLine clears it',
+        () {
+      final terminal = Terminal();
+      terminal.resize(20, 5);
+      terminal.write('hello');
+      terminal.write('\x1b[2K');
+      expect(terminal.buffer.lines[0].toString().trim(), isEmpty);
+    });
+
+    test(
+        'Given the terminal, When DEC ?5 toggles, Then reverseDisplayMode follows',
+        () {
+      final terminal = Terminal();
+      terminal.write('\x1b[?5h');
+      expect(terminal.reverseDisplayMode, isTrue);
+      terminal.write('\x1b[?5l');
+      expect(terminal.reverseDisplayMode, isFalse);
+    });
+
+    test('Given the terminal, When DEC ?6 set, Then originMode is on', () {
+      final terminal = Terminal();
+      terminal.write('\x1b[?6h');
+      expect(terminal.originMode, isTrue);
+    });
+
+    test(
+        'Given the terminal, When DEC ?1007 set, Then altBufferMouseScrollMode is on',
+        () {
+      final terminal = Terminal();
+      terminal.write('\x1b[?1007h');
+      expect(terminal.altBufferMouseScrollMode, isTrue);
+    });
+
+    test('Given the terminal, When DEC ?1 set, Then cursorKeysMode is on', () {
+      final terminal = Terminal();
+      terminal.write('\x1b[?1h');
+      expect(terminal.cursorKeysMode, isTrue);
+    });
+
+    test('Given the terminal, When DEC ?2 set, Then ansiMode is on', () {
+      final terminal = Terminal();
+      terminal.write('\x1b[?2h');
+      expect(terminal.ansiMode, isTrue);
+    });
+
+    test(
+        'Given the terminal, When SGR 58;5;n sets the underline color, Then written cells carry it',
+        () {
+      final terminal = Terminal();
+      terminal.write('\x1b[58;5;3m'); // underline color = 256-color index 3
+      terminal.write('x');
+      final cell = terminal.buffer.currentLine.createCellData(0);
+      expect(cell.underlineColor, isNot(0));
+    });
+
+    test('Given the terminal, When DEC ?12 set, Then cursorBlinkMode is on',
+        () {
+      final terminal = Terminal();
+      terminal.write('\x1b[?12h');
+      expect(terminal.cursorBlinkMode, isTrue);
+    });
+
+    test(
+        'Given the terminal, When ambiguousCharacterWidth changes, Then the getter reflects it',
+        () {
+      final terminal = Terminal();
+      expect(terminal.ambiguousCharacterWidth, isFalse);
+      terminal.ambiguousCharacterWidth = true;
+      expect(terminal.ambiguousCharacterWidth, isTrue);
+    });
+  });
+
+  group('Terminal.kitty & hyperlink branches', () {
+    test(
+        'Given the kitty encoder, When withFlags is called, Then a wrapper with the updated flags is returned',
+        () {
+      final terminal = Terminal();
+      final updated = terminal.kittyEncoder
+          .withFlags(const KittyKeyboardEncoderFlags(reportEvent: true));
+      expect(updated.flags.reportEvent, isTrue);
+    });
+
+    test(
+        'Given a hyperlink already registered, When the same id+uri is set again, Then the entry is reused',
+        () {
+      final terminal = Terminal();
+      terminal.write('\x1b]8;id=myid;https://example.com\x1b\\');
+      terminal.write('\x1b]8;id=myid;https://example.com\x1b\\');
+      expect(terminal.hyperlinks.values, contains('https://example.com'));
     });
   });
 }
