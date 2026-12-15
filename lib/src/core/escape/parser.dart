@@ -491,6 +491,53 @@ class EscapeParser {
     }
   }
 
+  /// Parses an extended color code (`38`, `48` or `58`) starting at [index].
+  ///
+  /// Supports both the semicolon form (`38;2;R;G;B`, `38;5;N`) and the colon
+  /// subparameter form (`38:2:R:G:B`, `38:2:<colorspace>:R:G:B`, `38:5:N`);
+  /// an empty colorspace subparameter (`38:2::R:G:B`) is accepted too.
+  /// Applies the parsed color and returns the index of the last consumed
+  /// parameter.
+  int _parseExtendedColor(
+    int index,
+    void Function(int r, int g, int b) setRgb,
+    void Function(int color) set256,
+  ) {
+    final params = _csi.params;
+    if (index + 1 >= params.length) return index;
+    final mode = params[index + 1];
+
+    if (_csi.paramIsColon[index + 1]) {
+      var end = index + 2;
+      while (end < params.length && _csi.paramIsColon[end]) {
+        end++;
+      }
+      if (mode == 2) {
+        final valueStart = index + 2;
+        // Colon form carries an optional colorspace before R:G:B.
+        final rgbStart = end - valueStart >= 4 ? end - 3 : valueStart;
+        if (end - rgbStart >= 3) {
+          setRgb(params[rgbStart], params[rgbStart + 1], params[rgbStart + 2]);
+        }
+      } else if (mode == 5 && index + 2 < end) {
+        set256(params[index + 2]);
+      }
+      return end - 1;
+    }
+
+    if (mode == 2) {
+      if (index + 4 >= params.length) return index + 2;
+      setRgb(params[index + 2], params[index + 3], params[index + 4]);
+      return index + 4;
+    }
+    if (mode == 5) {
+      if (index + 2 >= params.length) return index + 2;
+      set256(params[index + 2]);
+      return index + 2;
+    }
+    return index + 2;
+  }
+
   /// `ESC [ [ Ps ] m` Select Graphic Rendition (SGR)
   ///
   /// https://terminalguide.namepad.de/seq/csi_sm/
@@ -597,28 +644,11 @@ class EscapeParser {
           handler.setForegroundColor16(NamedColor.white);
           continue;
         case 38:
-          if (i + 1 >= params.length) break;
-          final mode = params[i + 1];
-          switch (mode) {
-            case 2:
-              if (i + 4 >= params.length) {
-                i += 2;
-                continue;
-              }
-              handler.setForegroundColorRgb(
-                  params[i + 2], params[i + 3], params[i + 4]);
-              i += 4;
-              continue;
-            case 5:
-              if (i + 2 >= params.length) {
-                i += 2;
-                continue;
-              }
-              handler.setForegroundColor256(params[i + 2]);
-              i += 2;
-              continue;
-          }
-          i += 2;
+          i = _parseExtendedColor(
+            i,
+            handler.setForegroundColorRgb,
+            handler.setForegroundColor256,
+          );
           continue;
         case 39:
           handler.resetForeground();
@@ -649,28 +679,11 @@ class EscapeParser {
           handler.setBackgroundColor16(NamedColor.white);
           continue;
         case 48:
-          if (i + 1 >= params.length) break;
-          final mode = params[i + 1];
-          switch (mode) {
-            case 2:
-              if (i + 4 >= params.length) {
-                i += 2;
-                continue;
-              }
-              handler.setBackgroundColorRgb(
-                  params[i + 2], params[i + 3], params[i + 4]);
-              i += 4;
-              continue;
-            case 5:
-              if (i + 2 >= params.length) {
-                i += 2;
-                continue;
-              }
-              handler.setBackgroundColor256(params[i + 2]);
-              i += 2;
-              continue;
-          }
-          i += 2;
+          i = _parseExtendedColor(
+            i,
+            handler.setBackgroundColorRgb,
+            handler.setBackgroundColor256,
+          );
           continue;
         case 49:
           handler.resetBackground();
@@ -678,28 +691,11 @@ class EscapeParser {
 
         // CSI 58 - Underline color
         case 58:
-          if (i + 1 >= params.length) break;
-          final mode = params[i + 1];
-          switch (mode) {
-            case 2:
-              if (i + 4 >= params.length) {
-                i += 2;
-                continue;
-              }
-              handler.setUnderlineColorRgb(
-                  params[i + 2], params[i + 3], params[i + 4]);
-              i += 4;
-              continue;
-            case 5:
-              if (i + 2 >= params.length) {
-                i += 2;
-                continue;
-              }
-              handler.setUnderlineColor256(params[i + 2]);
-              i += 2;
-              continue;
-          }
-          i += 2;
+          i = _parseExtendedColor(
+            i,
+            handler.setUnderlineColorRgb,
+            handler.setUnderlineColor256,
+          );
           continue;
         case 59:
           handler.resetUnderlineColor();

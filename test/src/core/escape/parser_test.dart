@@ -574,5 +574,52 @@ void main() {
         verify(parser.handler.setCursorBold());
       });
     });
+
+    group('SGR colon extended colors', () {
+      test('38:2:R:G:B sets RGB foreground', () {
+        final handler = MockEscapeHandler();
+        final parser = EscapeParser(handler);
+        parser.write('\x1b[38:2:255:0:0m');
+        verify(handler.setForegroundColorRgb(255, 0, 0));
+      });
+
+      test('38:2:<colorspace>:R:G:B skips the colorspace', () {
+        final handler = MockEscapeHandler();
+        final parser = EscapeParser(handler);
+        parser.write('\x1b[38:2::255:0:0m');
+        verify(handler.setForegroundColorRgb(255, 0, 0));
+      });
+
+      test('38:2:<explicit colorspace>:R:G:B skips the colorspace', () {
+        final handler = MockEscapeHandler();
+        final parser = EscapeParser(handler);
+        parser.write('\x1b[38:2:0:255:0:0m');
+        verify(handler.setForegroundColorRgb(255, 0, 0));
+      });
+
+      test('38:5:N sets 256-color foreground', () {
+        final handler = MockEscapeHandler();
+        final parser = EscapeParser(handler);
+        parser.write('\x1b[38:5:42m');
+        verify(handler.setForegroundColor256(42));
+      });
+
+      test('48 and 58 use the same colon parsing', () {
+        final handler = MockEscapeHandler();
+        final parser = EscapeParser(handler);
+        parser.write('\x1b[48:2::0:128:255m');
+        parser.write('\x1b[58:5:7m');
+        verify(handler.setBackgroundColorRgb(0, 128, 255));
+        verify(handler.setUnderlineColor256(7));
+      });
+
+      test('a following semicolon SGR code still applies', () {
+        final handler = MockEscapeHandler();
+        final parser = EscapeParser(handler);
+        parser.write('\x1b[38:2::255:0:0;1m');
+        verify(handler.setForegroundColorRgb(255, 0, 0));
+        verify(handler.setCursorBold());
+      });
+    });
   });
 }
