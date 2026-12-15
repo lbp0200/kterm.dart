@@ -89,6 +89,9 @@ class _TerminalGestureDetectorState extends State<TerminalGestureDetector> {
   }
 
   void _handleTapUp(TapUpDetails details) {
+    // onTapUp fires for every tap up, including the second tap of a double
+    // tap; onSingleTapUp only fires when the tap is not part of a double tap.
+    widget.onTapUp?.call(details);
     if (!_isDoubleTap) {
       widget.onSingleTapUp?.call(details);
       _lastTapOffset = details.globalPosition;
