@@ -1484,12 +1484,24 @@ class EscapeParser {
   /// Decode Base64 string to bytes
   List<int> _base64Decode(String input) {
     // Remove any whitespace
-    final cleaned = input.replaceAll(RegExp(r'\s'), '');
+    var cleaned = input.replaceAll(RegExp(r'\s'), '');
     if (cleaned.isEmpty) {
       return [];
     }
-    final decoder = Base64Decoder();
-    return decoder.convert(cleaned);
+    // Chunked graphics payloads may omit base64 padding.
+    final remainder = cleaned.length % 4;
+    if (remainder == 1) {
+      return [];
+    }
+    if (remainder != 0) {
+      cleaned = cleaned.padRight(cleaned.length + (4 - remainder), '=');
+    }
+    try {
+      return Base64Decoder().convert(cleaned);
+    } on FormatException {
+      // Ignore malformed payloads instead of aborting the write stream.
+      return [];
+    }
   }
 
   final _osc = <String>[];

@@ -102,4 +102,20 @@ void main() {
       expect(terminal.buffer.lines[0].getImageData(0), equals(0));
     });
   });
+
+  group('Malformed graphics payloads', () {
+    test('invalid base64 payload does not throw', () {
+      final terminal = Terminal();
+      terminal.write('\x1b_Ga=t,f=32,s=1,v=1;!!!not-base64!!!\x1b\\');
+      expect(terminal.graphicsManager.placements, isEmpty);
+    });
+
+    test('unpadded base64 payload is accepted', () async {
+      final terminal = Terminal();
+      // 0xff0000ff (RGBA red) base64 without '=' padding: /wAA/w
+      terminal.write('\x1b_Ga=t,f=32,s=1,v=1;/wAA/w\x1b\\');
+      await Future.delayed(const Duration(milliseconds: 100));
+      expect(terminal.graphicsManager.placements.length, equals(1));
+    });
+  });
 }
