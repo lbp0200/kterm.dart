@@ -265,8 +265,7 @@ class Buffer {
   /// cursor position.
   void eraseLineFromCursor() {
     currentLine.isWrapped = false;
-    currentLine.eraseRange(
-        _cursorX.clamp(0, viewWidth), viewWidth, CursorStyle());
+    currentLine.eraseRange(cursorX, viewWidth, CursorStyle());
   }
 
   /// Erases the line from the start of the line to the cursor, including the
@@ -286,7 +285,7 @@ class Buffer {
 
   /// Erases [count] cells starting at the cursor position.
   void eraseChars(int count) {
-    final start = _cursorX;
+    final start = cursorX;
     currentLine.eraseRange(start, start + count, CursorStyle());
   }
 
@@ -462,7 +461,7 @@ class Buffer {
 
   /// Deletes [count] cells starting at the cursor (DCH).
   void deleteChars(int count) {
-    final start = _cursorX.clamp(0, viewWidth);
+    final start = cursorX;
     count = min(count, viewWidth - start);
     currentLine.removeCells(start, count, terminal.cursor);
   }
@@ -486,7 +485,7 @@ class Buffer {
 
   /// Inserts [count] blank cells at the cursor (ICH).
   void insertBlankChars(int count) {
-    currentLine.insertCells(_cursorX, count, terminal.cursor);
+    currentLine.insertCells(cursorX, count, terminal.cursor);
   }
 
   /// Inserts [count] empty lines at the cursor row (IL), shifting lines

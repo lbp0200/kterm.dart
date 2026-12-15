@@ -272,4 +272,43 @@ void main() {
       expect(terminal.buffer.lines[0].toString(), 'Hello World');
     });
   });
+
+  group('Buffer operations at the pending-wrap column', () {
+    // After filling the last column the cursor stays in a pending-wrap state
+    // (_cursorX == viewWidth) until the next printable character. Editing
+    // operations must act on the last column instead of indexing viewWidth.
+    test('deleteChars acts on the last column without throwing', () {
+      final terminal = Terminal();
+      terminal.resize(5, 2);
+      terminal.write('abcde');
+      expect(terminal.buffer.cursorX, equals(4));
+
+      terminal.write('\x1b[1P');
+      expect(terminal.buffer.lines[0].toString(), equals('abcd'));
+    });
+
+    test('eraseChars acts on the last column', () {
+      final terminal = Terminal();
+      terminal.resize(5, 2);
+      terminal.write('abcde');
+      terminal.write('\x1b[1X');
+      expect(terminal.buffer.lines[0].toString(), equals('abcd'));
+    });
+
+    test('insertBlankChars does not throw at pending wrap', () {
+      final terminal = Terminal();
+      terminal.resize(5, 2);
+      terminal.write('abcde');
+      terminal.write('\x1b[1@');
+      expect(terminal.buffer.lines[0].toString(), equals('abcd'));
+    });
+
+    test('eraseLineFromCursor erases the last column', () {
+      final terminal = Terminal();
+      terminal.resize(5, 2);
+      terminal.write('abcde');
+      terminal.write('\x1b[K');
+      expect(terminal.buffer.lines[0].toString(), equals('abcd'));
+    });
+  });
 }
