@@ -107,5 +107,156 @@ void main() {
         }
       });
     });
+
+    group('platform-specific shortcuts', () {
+      test(
+          'Given non-Apple platforms, When getting shortcuts, Then uses Ctrl-based shortcuts',
+          () {
+        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+
+        final shortcuts = defaultTerminalShortcuts;
+
+        debugDefaultTargetPlatformOverride = null;
+
+        bool foundCtrlShiftC = false;
+        bool foundCtrlV = false;
+        bool foundCtrlA = false;
+        for (final entry in shortcuts.entries) {
+          final activator = entry.key;
+          if (activator is SingleActivator) {
+            if (activator.control == true &&
+                activator.shift == true &&
+                entry.value is CopySelectionTextIntent) {
+              foundCtrlShiftC = true;
+            }
+            if (activator.control == true &&
+                activator.shift != true &&
+                entry.value is PasteTextIntent) {
+              foundCtrlV = true;
+            }
+            if (activator.control == true &&
+                entry.value is SelectAllTextIntent) {
+              foundCtrlA = true;
+            }
+          }
+        }
+
+        expect(foundCtrlShiftC, isTrue, reason: 'Should have Ctrl+Shift+C for copy');
+        expect(foundCtrlV, isTrue, reason: 'Should have Ctrl+V for paste');
+        expect(foundCtrlA, isTrue, reason: 'Should have Ctrl+A for select all');
+      });
+
+      test(
+          'Given Apple platforms, When getting shortcuts, Then uses Meta-based shortcuts',
+          () {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+
+        final shortcuts = defaultTerminalShortcuts;
+
+        debugDefaultTargetPlatformOverride = null;
+
+        bool foundMetaC = false;
+        bool foundMetaV = false;
+        bool foundMetaA = false;
+        for (final entry in shortcuts.entries) {
+          final activator = entry.key;
+          if (activator is SingleActivator) {
+            if (activator.meta == true &&
+                entry.value is CopySelectionTextIntent) {
+              foundMetaC = true;
+            }
+            if (activator.meta == true &&
+                entry.value is PasteTextIntent) {
+              foundMetaV = true;
+            }
+            if (activator.meta == true &&
+                entry.value is SelectAllTextIntent) {
+              foundMetaA = true;
+            }
+          }
+        }
+
+        expect(foundMetaC, isTrue, reason: 'Should have Meta+C for copy');
+        expect(foundMetaV, isTrue, reason: 'Should have Meta+V for paste');
+        expect(foundMetaA, isTrue, reason: 'Should have Meta+A for select all');
+      });
+
+      test(
+          'Given iOS platform, When getting shortcuts, Then uses Meta-based shortcuts',
+          () {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+
+        final shortcuts = defaultTerminalShortcuts;
+
+        debugDefaultTargetPlatformOverride = null;
+
+        bool foundMetaC = false;
+        bool foundMetaV = false;
+        for (final entry in shortcuts.entries) {
+          final activator = entry.key;
+          if (activator is SingleActivator) {
+            if (activator.meta == true &&
+                entry.value is CopySelectionTextIntent) {
+              foundMetaC = true;
+            }
+            if (activator.meta == true &&
+                entry.value is PasteTextIntent) {
+              foundMetaV = true;
+            }
+          }
+        }
+
+        expect(foundMetaC, isTrue);
+        expect(foundMetaV, isTrue);
+      });
+
+      test(
+          'Given Windows platform, When getting shortcuts, Then uses Ctrl-based shortcuts',
+          () {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+
+        final shortcuts = defaultTerminalShortcuts;
+
+        debugDefaultTargetPlatformOverride = null;
+
+        bool foundCtrlShiftC = false;
+        for (final entry in shortcuts.entries) {
+          final activator = entry.key;
+          if (activator is SingleActivator) {
+            if (activator.control == true &&
+                activator.shift == true &&
+                entry.value is CopySelectionTextIntent) {
+              foundCtrlShiftC = true;
+            }
+          }
+        }
+
+        expect(foundCtrlShiftC, isTrue);
+      });
+
+      test(
+          'Given Android platform, When getting shortcuts, Then uses Ctrl-based shortcuts',
+          () {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+
+        final shortcuts = defaultTerminalShortcuts;
+
+        debugDefaultTargetPlatformOverride = null;
+
+        bool foundCtrlShiftC = false;
+        for (final entry in shortcuts.entries) {
+          final activator = entry.key;
+          if (activator is SingleActivator) {
+            if (activator.control == true &&
+                activator.shift == true &&
+                entry.value is CopySelectionTextIntent) {
+              foundCtrlShiftC = true;
+            }
+          }
+        }
+
+        expect(foundCtrlShiftC, isTrue);
+      });
+    });
   });
 }

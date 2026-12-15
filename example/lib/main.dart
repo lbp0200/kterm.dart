@@ -322,6 +322,7 @@ class _HomeState extends State<Home> {
               textStyle: _terminalStyle,
               autofocus: true,
               backgroundOpacity: 0.7,
+              key: const ValueKey('terminal_view'),
               onSecondaryTapDown: (details, offset) async {
                 final selection = terminalController.selection;
                 if (selection != null) {
@@ -341,6 +342,7 @@ class _HomeState extends State<Home> {
             Positioned(
               top: 8,
               right: 8,
+              key: const ValueKey('kitty_indicator'),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -378,6 +380,7 @@ class _HomeState extends State<Home> {
         children: [
           FloatingActionButton.small(
             heroTag: 'keyboard',
+            key: const ValueKey('fab_keyboard'),
             onPressed: _toggleKeyboardInfo,
             backgroundColor: _showKeyboardInfo ? Colors.cyan : Colors.grey,
             tooltip: 'Keyboard Info',
@@ -386,6 +389,7 @@ class _HomeState extends State<Home> {
           const SizedBox(width: 8),
           FloatingActionButton.small(
             heroTag: 'kitty',
+            key: const ValueKey('fab_kitty'),
             onPressed: _toggleKittyMode,
             backgroundColor: _kittyModeEnabled ? Colors.green : Colors.grey,
             tooltip: 'Toggle Kitty Mode',
@@ -394,6 +398,7 @@ class _HomeState extends State<Home> {
           const SizedBox(width: 8),
           FloatingActionButton.small(
             heroTag: 'image',
+            key: const ValueKey('fab_image'),
             onPressed: _sendTestImage,
             backgroundColor: Colors.red,
             tooltip: 'Send Test Image',
@@ -402,6 +407,7 @@ class _HomeState extends State<Home> {
           const SizedBox(width: 8),
           FloatingActionButton.small(
             heroTag: 'showcase',
+            key: const ValueKey('fab_showcase'),
             onPressed: _showKittyShowcase,
             backgroundColor: Colors.purple,
             tooltip: 'Kitty Showcase',
@@ -410,6 +416,7 @@ class _HomeState extends State<Home> {
           const SizedBox(width: 8),
           FloatingActionButton.small(
             heroTag: 'picker',
+            key: const ValueKey('fab_picker'),
             onPressed: _pickAndDisplayImage,
             backgroundColor: Colors.orange,
             tooltip: 'Pick Image File',
