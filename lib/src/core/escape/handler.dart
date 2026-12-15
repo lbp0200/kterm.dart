@@ -18,9 +18,10 @@ abstract class EscapeHandler {
   void writeChar(int char);
 
   /// Write a batch of consecutive plain-text characters.
-  /// Called by [EscapeParser] when it detects a run of printable characters
-  /// with no escape sequences or control characters in between.
-  /// Default implementation falls back to per-character [writeChar].
+  /// This is a convenience API for batched plain-text output; it is NOT
+  /// called by [EscapeParser] directly (the parser delivers plain text one
+  /// character at a time via [writeChar]). The default implementation falls
+  /// back to per-character [writeChar].
   void writeString(String text) {
     for (final char in text.runes) {
       writeChar(char);
