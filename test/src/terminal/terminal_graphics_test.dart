@@ -91,23 +91,83 @@ void main() {
 
   group('Terminal graphics query (a=q)', () {
     late Terminal terminal;
-    setUp(() => terminal = Terminal(onOutput: (_) {}));
+    late List<String> output;
 
-    test('responds to image ID query (i=ID)', () async {
-      terminal.graphicsCommandStart({'a': 'q', 'i': '42'});
-      await terminal.graphicsCommandEnd();
-      // onOutput should have been called with response
-      // Verified by not throwing
+    setUp(() {
+      output = [];
+      terminal = Terminal(onOutput: output.add);
     });
 
-    test('responds to position query (x, y)', () async {
-      terminal.graphicsCommandStart({'a': 'q', 'x': '10', 'y': '20'});
+    test("responds to an image ID query with that image's info", () async {
+      // Place a 1x1 raw-RGBA image (f=32) at cell (3, 2). The image id is
+      // auto-assigned on transmit (the `i` arg is only honored by
+      // query/delete), so read it back from the placement.
+      terminal.graphicsCommandStart(
+          {'a': 't', 'f': '32', 'x': '3', 'y': '2', 'w': '1', 'h': '1'});
+      terminal.graphicsDataChunk([0, 0, 0, 0]);
       await terminal.graphicsCommandEnd();
+      final placement = terminal.graphicsManager.placements.values.first;
+      final imageId = placement.imageId;
+      output.clear();
+
+      terminal.graphicsCommandStart({'a': 'q', 'i': '$imageId'});
+      await terminal.graphicsCommandEnd();
+
+      expect(output, hasLength(1));
+      final response = output.single;
+      expect(response, startsWith('\x1b_G'));
+      expect(response, endsWith('\x1b\\'));
+      expect(response, contains('i=$imageId'));
+      expect(response, contains('t=png'));
+      expect(response, contains('x=${placement.x}'));
+      expect(response, contains('y=${placement.y}'));
+      expect(response, contains('p=${placement.placementId}'));
     });
 
-    test('responds to query all images (no filters)', () async {
+    test('responds to a position query for an image placed there', () async {
+      terminal.graphicsCommandStart(
+          {'a': 't', 'f': '32', 'x': '5', 'y': '5', 'w': '1', 'h': '1'});
+      terminal.graphicsDataChunk([0, 0, 0, 0]);
+      await terminal.graphicsCommandEnd();
+      final placement = terminal.graphicsManager.placements.values.first;
+      output.clear();
+
+      terminal.graphicsCommandStart({'a': 'q', 'x': '5', 'y': '5'});
+      await terminal.graphicsCommandEnd();
+
+      expect(output, hasLength(1));
+      expect(output.single, contains('i=${placement.imageId}'));
+      expect(output.single, contains('x=${placement.x}'));
+      expect(output.single, contains('y=${placement.y}'));
+    });
+
+    test('responds once per placed image to a query with no filters', () async {
+      terminal.graphicsCommandStart(
+          {'a': 't', 'f': '32', 'x': '0', 'y': '0', 'w': '1', 'h': '1'});
+      terminal.graphicsDataChunk([0, 0, 0, 0]);
+      await terminal.graphicsCommandEnd();
+      final first = terminal.graphicsManager.placements.values.first;
+
+      terminal.graphicsCommandStart(
+          {'a': 't', 'f': '32', 'x': '1', 'y': '0', 'w': '1', 'h': '1'});
+      terminal.graphicsDataChunk([0, 0, 0, 0]);
+      await terminal.graphicsCommandEnd();
+      final second = terminal.graphicsManager.placements.values.last;
+      output.clear();
+
       terminal.graphicsCommandStart({'a': 'q'});
       await terminal.graphicsCommandEnd();
+
+      expect(output, hasLength(2));
+      expect(output[0], contains('i=${first.imageId}'));
+      expect(output[1], contains('i=${second.imageId}'));
+    });
+
+    test('sends no response when no image matches the query', () async {
+      // Nothing placed; querying an unknown image id yields no response.
+      terminal.graphicsCommandStart({'a': 'q', 'i': '99'});
+      await terminal.graphicsCommandEnd();
+      expect(output, isEmpty);
     });
   });
 
