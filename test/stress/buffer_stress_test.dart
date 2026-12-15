@@ -289,7 +289,8 @@ void main() {
           case 5:
             buf.write('\x1b[${rng.nextInt(5) + 1}J');
           case 6:
-            buf.write('\x1b[${31 + i % 7}m${'X' * (rng.nextInt(80) + 1)}\x1b[0m');
+            buf.write(
+                '\x1b[${31 + i % 7}m${'X' * (rng.nextInt(80) + 1)}\x1b[0m');
           default:
             buf.write('line $i\n');
         }
