@@ -4,10 +4,12 @@ import 'package:test/test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:kterm/src/ui/painter.dart';
+import 'package:kterm/src/ui/cursor_type.dart';
 import 'package:kterm/src/ui/terminal_theme.dart';
 import 'package:kterm/src/ui/terminal_text_style.dart';
 import 'package:kterm/src/ui/themes.dart';
 import 'package:kterm/src/core/cell.dart';
+import 'package:kterm/src/core/buffer/cell_flags.dart';
 import 'package:kterm/src/core/graphics_manager.dart';
 
 import 'painter_test.mocks.dart';
@@ -289,6 +291,240 @@ void main() {
         final count = painter.renderBelowImages(mockCanvas, 0, 5, 10.0, 20.0);
         expect(count, equals(0));
         verifyNever(mockCanvas.drawImageRect(any, any, any, any));
+      });
+    });
+
+    group('paintCellUnderline', () {
+      /// Builds a [CellData] for painting tests: [codepoint] in the low bits,
+      /// [width] packed per [CellContent.widthShift].
+      CellData cell({
+        int codepoint = 65,
+        int width = 1,
+        int flags = 0,
+        int background = 0,
+        int foreground = 0,
+        int underlineStyle = 0,
+        int underlineColor = 0,
+      }) {
+        return CellData(
+          foreground: foreground,
+          background: background,
+          flags: flags,
+          content: (width << CellContent.widthShift) | codepoint,
+          underlineStyle: underlineStyle,
+          underlineColor: underlineColor,
+        );
+      }
+
+      test('none style draws nothing', () {
+        painter.paintCellUnderline(mockCanvas, Offset.zero,
+            cell(underlineStyle: CellAttr.underlineStyleNone));
+        verifyNever(mockCanvas.drawLine(any, any, any));
+        verifyNever(mockCanvas.drawPath(any, any));
+        verifyNever(mockCanvas.drawCircle(any, any, any));
+      });
+
+      test('single style draws nothing (handled by TextStyle)', () {
+        painter.paintCellUnderline(mockCanvas, Offset.zero,
+            cell(underlineStyle: CellAttr.underlineStyleSingle));
+        verifyNever(mockCanvas.drawLine(any, any, any));
+        verifyNever(mockCanvas.drawPath(any, any));
+      });
+
+      test('zero-width cell draws nothing', () {
+        painter.paintCellUnderline(mockCanvas, Offset.zero,
+            cell(width: 0, underlineStyle: CellAttr.underlineStyleDouble));
+        verifyNever(mockCanvas.drawLine(any, any, any));
+      });
+
+      test('double style draws two lines', () {
+        painter.paintCellUnderline(mockCanvas, Offset.zero,
+            cell(underlineStyle: CellAttr.underlineStyleDouble));
+        verify(mockCanvas.drawLine(any, any, any)).called(2);
+      });
+
+      test('curly style draws one path', () {
+        painter.paintCellUnderline(mockCanvas, Offset.zero,
+            cell(underlineStyle: CellAttr.underlineStyleCurly));
+        verify(mockCanvas.drawPath(any, any)).called(1);
+      });
+
+      test('dotted style draws one circle per dot spacing', () {
+        painter.paintCellUnderline(mockCanvas, Offset.zero,
+            cell(underlineStyle: CellAttr.underlineStyleDotted));
+        // Mirror the drawing loop to compute the expected count for the
+        // current cell width.
+        const dotSpacing = 3.0;
+        const dotRadius = 1.0;
+        final cellWidth = painter.cellSize.width;
+        var expected = 0;
+        for (var x = dotRadius; x < cellWidth; x += dotSpacing) {
+          expected++;
+        }
+        verify(mockCanvas.drawCircle(any, any, any)).called(expected);
+      });
+
+      test('dashed style draws one segment per dash cycle', () {
+        painter.paintCellUnderline(mockCanvas, Offset.zero,
+            cell(underlineStyle: CellAttr.underlineStyleDashed));
+        const dashLength = 4.0;
+        const gapLength = 3.0;
+        final cellWidth = painter.cellSize.width;
+        var expected = 0;
+        for (var x = 0.0; x < cellWidth; x += dashLength + gapLength) {
+          expected++;
+        }
+        verify(mockCanvas.drawLine(any, any, any)).called(expected);
+      });
+
+      test('explicit underline color uses resolveUnderlineColor', () {
+        painter.paintCellUnderline(
+            mockCanvas,
+            Offset.zero,
+            cell(
+              underlineStyle: CellAttr.underlineStyleDouble,
+              underlineColor: (0x00FF00 << 8) | CellColor.rgb,
+            ));
+        verify(mockCanvas.drawLine(any, any, any)).called(2);
+      });
+    });
+
+    group('resolveUnderlineColor', () {
+      test('normal resolves to theme foreground', () {
+        expect(painter.resolveUnderlineColor(CellColor.normal),
+            equals(theme.foreground));
+      });
+
+      test('named and palette resolve from the color palette', () {
+        expect(painter.resolveUnderlineColor(1 | CellColor.named), isNotNull);
+        expect(painter.resolveUnderlineColor(7 | CellColor.palette), isNotNull);
+      });
+
+      test('rgb resolves with opaque alpha', () {
+        final rgb = (255 << 16) | (128 << 8) | 64 | CellColor.rgb;
+        final color = painter.resolveUnderlineColor(rgb);
+        expect(color.alpha, equals(0xFF));
+        expect(color.red, equals(255));
+        expect(color.green, equals(128));
+        expect(color.blue, equals(64));
+      });
+    });
+
+    group('paintCellForeground', () {
+      CellData cell({int codepoint = 65, int flags = 0, int background = 0}) {
+        return CellData(
+          foreground: 0,
+          background: background,
+          flags: flags,
+          content: (1 << CellContent.widthShift) | codepoint,
+        );
+      }
+
+      test('empty codepoint draws nothing', () {
+        painter.paintCellForeground(
+            mockCanvas, Offset.zero, cell(codepoint: 0));
+        verifyNever(mockCanvas.drawParagraph(any, any));
+      });
+
+      test('a character draws a paragraph', () {
+        painter.paintCellForeground(
+            mockCanvas, Offset.zero, cell(codepoint: 65));
+        verify(mockCanvas.drawParagraph(any, any)).called(1);
+      });
+
+      test('bold, italic, underline, faint and inverse all draw', () {
+        painter.paintCellForeground(mockCanvas, Offset.zero,
+            cell(codepoint: 66, flags: CellFlags.bold));
+        painter.paintCellForeground(mockCanvas, Offset.zero,
+            cell(codepoint: 67, flags: CellFlags.italic));
+        painter.paintCellForeground(mockCanvas, Offset.zero,
+            cell(codepoint: 68, flags: CellFlags.underline));
+        painter.paintCellForeground(mockCanvas, Offset.zero,
+            cell(codepoint: 69, flags: CellFlags.faint));
+        painter.paintCellForeground(mockCanvas, Offset.zero,
+            cell(codepoint: 70, flags: CellFlags.inverse, background: 0));
+        verify(mockCanvas.drawParagraph(any, any)).called(5);
+      });
+    });
+
+    group('paintCursor', () {
+      test('unfocused cursor draws a stroked rect, no line', () {
+        painter.paintCursor(mockCanvas, Offset.zero,
+            cursorType: TerminalCursorType.block, hasFocus: false);
+        verify(mockCanvas.drawRect(any, any)).called(1);
+        verifyNever(mockCanvas.drawLine(any, any, any));
+      });
+
+      test('block cursor draws a filled rect', () {
+        painter.paintCursor(mockCanvas, Offset.zero,
+            cursorType: TerminalCursorType.block, hasFocus: true);
+        verify(mockCanvas.drawRect(any, any)).called(1);
+        verifyNever(mockCanvas.drawLine(any, any, any));
+      });
+
+      test('underline cursor draws a line, no rect', () {
+        painter.paintCursor(mockCanvas, Offset.zero,
+            cursorType: TerminalCursorType.underline, hasFocus: true);
+        verify(mockCanvas.drawLine(any, any, any)).called(1);
+        verifyNever(mockCanvas.drawRect(any, any));
+      });
+
+      test('vertical bar cursor draws a line', () {
+        painter.paintCursor(mockCanvas, Offset.zero,
+            cursorType: TerminalCursorType.verticalBar, hasFocus: true);
+        verify(mockCanvas.drawLine(any, any, any)).called(1);
+      });
+    });
+
+    group('paintCellBackground', () {
+      CellData cell({
+        int width = 1,
+        int flags = 0,
+        int background = 0,
+        int foreground = 0,
+      }) {
+        return CellData(
+          foreground: foreground,
+          background: background,
+          flags: flags,
+          content: (width << CellContent.widthShift) | 65,
+        );
+      }
+
+      test('zero-width cell draws nothing', () {
+        painter.paintCellBackground(mockCanvas, Offset.zero,
+            cell(width: 0, background: (0x00FF00 << 8) | CellColor.rgb));
+        verifyNever(mockCanvas.drawRect(any, any));
+      });
+
+      test('normal background draws nothing', () {
+        painter.paintCellBackground(
+            mockCanvas, Offset.zero, cell(background: CellColor.normal));
+        verifyNever(mockCanvas.drawRect(any, any));
+      });
+
+      test('rgb background draws a rect', () {
+        painter.paintCellBackground(mockCanvas, Offset.zero,
+            cell(background: (0x00FF00 << 8) | CellColor.rgb));
+        verify(mockCanvas.drawRect(any, any)).called(1);
+      });
+
+      test('inverse flag draws using the foreground color', () {
+        painter.paintCellBackground(
+            mockCanvas,
+            Offset.zero,
+            cell(
+              flags: CellFlags.inverse,
+              foreground: (0x0000FF << 8) | CellColor.rgb,
+              background: CellColor.normal,
+            ));
+        verify(mockCanvas.drawRect(any, any)).called(1);
+      });
+
+      test('double-width cell draws a rect', () {
+        painter.paintCellBackground(mockCanvas, Offset.zero,
+            cell(width: 2, background: (0x00FF00 << 8) | CellColor.rgb));
+        verify(mockCanvas.drawRect(any, any)).called(1);
       });
     });
   });
