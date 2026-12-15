@@ -1234,16 +1234,14 @@ class EscapeParser {
           return true;
         case '8':
           // Hyperlink: OSC 8 ; params ; URI ST
-          // Format: 8;id=xxx;uri or 8;;uri
-          // _osc[0] = '8', _osc[1..] = params and uri
-          final args = _osc.sublist(1);
+          // Format: 8;id=xxx;uri or 8;;uri. The URI may itself contain
+          // semicolons, so re-join everything after the params field.
+          final params = _osc[1];
+          final uri = _osc.length > 2 ? _osc.sublist(2).join(';') : '';
           String? id;
-          String uri = '';
-          for (final arg in args) {
-            if (arg.startsWith('id=')) {
-              id = arg.substring(3);
-            } else if (arg.isNotEmpty) {
-              uri = arg;
+          for (final param in params.split(':')) {
+            if (param.startsWith('id=')) {
+              id = param.substring(3);
             }
           }
           handler.setHyperlink(id, uri);

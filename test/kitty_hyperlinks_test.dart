@@ -30,4 +30,17 @@ void main() {
     expect(terminal.buffer.lines[0].createCellData(0).hyperlinkId,
         equals(terminal.buffer.lines[0].createCellData(3).hyperlinkId));
   });
+
+  test('OSC 8 preserves semicolons in the URI', () {
+    terminal.write('\x1b]8;;https://example.com/a;b?x=1;y=2\x1b\\');
+    terminal.write('X');
+    expect(terminal.hyperlinks.values,
+        contains('https://example.com/a;b?x=1;y=2'));
+  });
+
+  test('OSC 8 accepts colon-separated params', () {
+    terminal.write('\x1b]8;id=abc:foo=bar;https://dart.dev\x1b\\');
+    terminal.write('X');
+    expect(terminal.hyperlinks.values.single, equals('https://dart.dev'));
+  });
 }
