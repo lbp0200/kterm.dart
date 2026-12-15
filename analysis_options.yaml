@@ -4,6 +4,7 @@ linter:
   rules:
     prefer_function_declarations_over_variables: false
     prefer_conditional_assignment: false
+    comment_references: true
 
 analyzer:
   language:

@@ -76,7 +76,7 @@ class EscapeParser {
   }
 
   /// Processes a sequence of characters that starts with an escape character.
-  /// Returns [true] if the sequence was processed, [false] if it was not.
+  /// Returns `true` if the sequence was processed, `false` if it was not.
   bool _processEscape() {
     if (_queue.isEmpty) return false;
 
@@ -750,7 +750,7 @@ class EscapeParser {
     }
   }
 
-  /// `ESC [ Ps n` Device Status Report [Dispatch] (DSR)
+  /// `ESC [ Ps n` Device Status Report `Dispatch` (DSR)
   ///
   /// https://terminalguide.namepad.de/seq/csi_sn/
   void _csiHandleDeviceStatusReport() {
@@ -784,7 +784,7 @@ class EscapeParser {
     handler.setMargins(top - 1, bottom);
   }
 
-  /// `ESC [ Ps t` Window operations [DISPATCH]
+  /// `ESC [ Ps t` Window operations `DISPATCH`
   ///
   /// https://terminalguide.namepad.de/seq/csi_st/
   void _csiWindowManipulation() {
@@ -957,7 +957,7 @@ class EscapeParser {
     }
   }
 
-  /// `ESC [ Ps K` Erase Line [Dispatch] (EL)
+  /// `ESC [ Ps K` Erase Line `Dispatch` (EL)
   ///
   /// https://terminalguide.namepad.de/seq/csi_ck/
   void _csiHandleEraseLine() {
@@ -1542,7 +1542,7 @@ class _Csi {
 }
 
 /// Function that handles a sequence of characters that starts with an escape.
-/// Returns [true] if the sequence was processed, [false] if it was not.
+/// Returns `true` if the sequence was processed, `false` if it was not.
 typedef _EscHandler = bool Function();
 
 typedef _SbcHandler = void Function();

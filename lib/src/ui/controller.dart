@@ -1,3 +1,6 @@
+/// @docImport 'package:kterm/src/terminal_view.dart';
+library;
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';

@@ -74,7 +74,7 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
   /// Callback when terminal requests clipboard read via OSC 52.
   ///
   /// The terminal sends this when it receives `ESC ] 52 ; target ; ? ST`.
-  /// The [target] parameter specifies which clipboard:
+  /// The `target` parameter specifies which clipboard:
   /// - "c" for the default clipboard
   /// - "p" for primary selection
   /// - "s" for secondary selection
@@ -87,7 +87,7 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
   /// Callback when terminal writes to clipboard via OSC 52.
   ///
   /// The terminal sends this when it receives `ESC ] 52 ; target ; base64data ST`.
-  /// The [data] is the decoded clipboard content, and [target] specifies which
+  /// The `data` is the decoded clipboard content, and `target` specifies which
   /// clipboard (see [onClipboardRead]).
   void Function(String data, String target)? onClipboardWrite;
 

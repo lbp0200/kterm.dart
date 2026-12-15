@@ -221,8 +221,8 @@ class IndexAwareCircularBuffer<T extends IndexedItem> {
     }
   }
 
-  /// Removes [count] elements starting at [index], shifting all elements after
-  /// [index] to the left.
+  /// Removes [count] elements from the start, shifting all remaining elements
+  /// to the left.
   ///
   /// This method is cheap since it does not actually modify the list, but
   /// instead just adjusts the start index and length.

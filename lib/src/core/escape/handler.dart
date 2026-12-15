@@ -1,3 +1,6 @@
+/// @docImport 'package:kterm/src/core/escape/parser.dart';
+library;
+
 import 'package:kterm/src/core/mouse/mode.dart';
 
 /// Receives decoded escape sequences from [EscapeParser].

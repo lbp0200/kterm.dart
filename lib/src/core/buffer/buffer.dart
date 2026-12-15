@@ -1,3 +1,6 @@
+/// @docImport 'package:kterm/src/terminal.dart';
+library;
+
 import 'dart:math' show max, min;
 
 import 'package:kterm/src/core/buffer/cell_offset.dart';
@@ -595,7 +598,8 @@ class Buffer {
     return lines[y].createAnchor(x);
   }
 
-  /// Create a new [CellAnchor] at the specified [x] and [y] coordinates.
+  /// Creates a new [CellAnchor] at the position of [CellOffset.x] and
+  /// [CellOffset.y].
   CellAnchor createAnchorFromOffset(CellOffset offset) {
     return lines[offset.y].createAnchor(offset.x);
   }

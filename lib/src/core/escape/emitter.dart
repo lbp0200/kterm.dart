@@ -1,3 +1,6 @@
+/// @docImport 'package:kterm/src/core/buffer/buffer.dart';
+library;
+
 class EscapeEmitter {
   const EscapeEmitter();
 

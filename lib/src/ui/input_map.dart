@@ -278,7 +278,7 @@ TerminalKey? keyToTerminalKey(LogicalKeyboardKey key) {
 /// does not have a corresponding [TerminalKey].
 ///
 /// For example, `charToTerminalKey('a')` or `charToTerminalKey('A')` will both
-/// return [TerminalKey.a].
+/// return [TerminalKey.keyA].
 TerminalKey? charToTerminalKey(String char) {
   if (char.length != 1) {
     return null;
