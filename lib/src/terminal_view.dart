@@ -389,32 +389,7 @@ class TerminalViewState extends State<TerminalView> {
     // Wrap with keyboard shortcuts handler for search.
     if (_showSearchBar) {
       child = CallbackShortcuts(
-        bindings: <ShortcutActivator, VoidCallback>{
-          // Ctrl+F / Cmd+F - Open search
-          const SingleActivator(LogicalKeyboardKey.keyF, control: true): () {
-            _controller.openSearch();
-          },
-          const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () {
-            _controller.openSearch();
-          },
-          // F3 - Next match
-          const SingleActivator(LogicalKeyboardKey.f3): () {
-            _controller.searchNext();
-          },
-          // Shift+F3 - Previous match
-          const SingleActivator(LogicalKeyboardKey.f3, shift: true): () {
-            _controller.searchPrevious();
-          },
-          // Cmd+G - Next match (macOS)
-          const SingleActivator(LogicalKeyboardKey.keyG, meta: true): () {
-            _controller.searchNext();
-          },
-          // Cmd+Shift+G - Previous match (macOS)
-          const SingleActivator(LogicalKeyboardKey.keyG,
-              meta: true, shift: true): () {
-            _controller.searchPrevious();
-          },
-        },
+        bindings: _searchShortcuts,
         child: Focus(
           autofocus: false,
           child: child,
@@ -685,6 +660,64 @@ class TerminalViewState extends State<TerminalView> {
     return KeyEventResult.ignored;
   }
 
+  /// Search bar keyboard shortcuts.
+  ///
+  /// Shared by the [CallbackShortcuts] widget (which handles these while the
+  /// search field itself has focus) and [_handleKeyEvent] (which handles them
+  /// while the terminal has focus), so both paths stay in sync.
+  late final Map<ShortcutActivator, VoidCallback> _searchShortcuts = {
+    // Ctrl+F / Cmd+F - Open search
+    const SingleActivator(LogicalKeyboardKey.keyF, control: true): () {
+      _controller.openSearch();
+    },
+    const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () {
+      _controller.openSearch();
+    },
+    // F3 - Next match
+    const SingleActivator(LogicalKeyboardKey.f3): () {
+      _controller.searchNext();
+    },
+    // Shift+F3 - Previous match
+    const SingleActivator(LogicalKeyboardKey.f3, shift: true): () {
+      _controller.searchPrevious();
+    },
+    // Cmd+G - Next match (macOS)
+    const SingleActivator(LogicalKeyboardKey.keyG, meta: true): () {
+      _controller.searchNext();
+    },
+    // Cmd+Shift+G - Previous match (macOS)
+    const SingleActivator(LogicalKeyboardKey.keyG, meta: true, shift: true):
+        () {
+      _controller.searchPrevious();
+    },
+  };
+
+  /// If [event] matches one of the [_searchShortcuts], invokes it and returns
+  /// `true`.
+  ///
+  /// All search bindings are [SingleActivator]s, so they can be matched here
+  /// against the event's logical key and the hardware keyboard's modifier
+  /// state at event time.
+  bool _invokeSearchShortcut(KeyEvent event) {
+    if (event is KeyUpEvent) {
+      return false;
+    }
+    final keyboard = HardwareKeyboard.instance;
+    for (final entry in _searchShortcuts.entries) {
+      final activator = entry.key;
+      if (activator is SingleActivator &&
+          event.logicalKey == activator.trigger &&
+          keyboard.isControlPressed == activator.control &&
+          keyboard.isShiftPressed == activator.shift &&
+          keyboard.isAltPressed == activator.alt &&
+          keyboard.isMetaPressed == activator.meta) {
+        entry.value();
+        return true;
+      }
+    }
+    return false;
+  }
+
   KeyEventResult _handleKeyEvent(FocusNode focusNode, KeyEvent event) {
     final resultOverride = widget.onKeyEvent?.call(focusNode, event);
     if (resultOverride != null && resultOverride != KeyEventResult.ignored) {
@@ -705,6 +738,15 @@ class TerminalViewState extends State<TerminalView> {
       if (shortcutResult != KeyEventResult.ignored) {
         return shortcutResult;
       }
+    }
+
+    // Handle search shortcuts BEFORE terminal key input: the terminal would
+    // otherwise consume them first (e.g. Ctrl+F is mapped to 0x06 by the
+    // keytab), and the events would never reach the CallbackShortcuts
+    // bindings above. Needed while the terminal (not the search field) has
+    // focus.
+    if (_showSearchBar && _invokeSearchShortcut(event)) {
+      return KeyEventResult.handled;
     }
 
     // Intercept with Kitty keyboard protocol if enabled

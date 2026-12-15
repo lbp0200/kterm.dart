@@ -404,12 +404,12 @@ void main() {
 
       await focusView(tester);
 
-      // NOTE: the Ctrl+F shortcut binding is unreachable while the terminal
-      // has focus: _handleKeyEvent runs keyInput(f, ctrl) first, and the
-      // keytab consumes Ctrl+F (sends 0x06 to the app), so the event never
-      // propagates to the CallbackShortcuts bindings. Open programmatically
-      // here; the bug is reported separately.
-      ctrl.openSearch();
+      // Ctrl+F opens the search bar while the terminal has focus. (The fix
+      // in _handleKeyEvent makes the search shortcuts take precedence over
+      // terminal key input, which would otherwise consume Ctrl+F as 0x06.)
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pump();
       expect(ctrl.isSearching, isTrue);
       expect(find.byType(TerminalSearchBar), findsOneWidget);
@@ -438,6 +438,33 @@ void main() {
       await tester.tap(find.byIcon(Icons.close));
       await tester.pump();
       expect(ctrl.isSearching, isFalse);
+    });
+
+    testWidgets(
+        'Given showSearchBar and kitty mode, When Ctrl+F is pressed, '
+        'Then search takes precedence over kitty key encoding', (tester) async {
+      final output = <String>[];
+      final ctrl = TerminalController();
+      addTearDown(ctrl.dispose);
+      final terminal = await pumpView(
+        tester,
+        output: output,
+        controller: ctrl,
+        showSearchBar: true,
+      );
+      terminal.write('\x1b[>1u'); // enable kitty keyboard mode
+      await tester.pump();
+
+      await focusView(tester);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+
+      // Search opens instead of Ctrl+F being encoded/sent by kitty.
+      expect(ctrl.isSearching, isTrue);
+      expect(output, isEmpty);
     });
   });
 
