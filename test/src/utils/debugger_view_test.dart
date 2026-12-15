@@ -91,5 +91,80 @@ void main() {
       // Assert - widget should be removed
       expect(find.byType(TerminalDebuggerView), findsNothing);
     });
+
+    testWidgets(
+        'Given a command, When tapped, Then onSeek fires with its index and '
+        'tapping again deselects', (tester) async {
+      final debugger = TerminalDebugger();
+      debugger.write('\x1b[31m');
+      final seeks = <int?>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TerminalDebuggerView(debugger, onSeek: seeks.add),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(GestureDetector).first);
+      await tester.pump();
+      expect(seeks, [0]);
+
+      await tester.tap(find.byType(GestureDetector).first);
+      await tester.pump();
+      expect(seeks, [0, null]);
+    });
+
+    testWidgets(
+        'Given a mounted view, When the debugger gains a command, Then the '
+        'view rebuilds with the new item', (tester) async {
+      final debugger = TerminalDebugger();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: TerminalDebuggerView(debugger)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // No commands yet.
+      expect(find.byType(GestureDetector), findsNothing);
+
+      // write() notifies listeners -> _onDebuggerChanged -> setState.
+      debugger.write('\x1b[31m');
+      await tester.pump();
+
+      expect(find.byType(GestureDetector), findsOneWidget);
+    });
+
+    testWidgets(
+        'Given a view on one debugger, When rebuilt with another, Then the '
+        'new debugger is tracked', (tester) async {
+      final first = TerminalDebugger()..write('\x1b[31m');
+      final second = TerminalDebugger();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: TerminalDebuggerView(first)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(GestureDetector), findsOneWidget);
+
+      // Swap to an empty debugger -> didUpdateWidget re-subscribes.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: TerminalDebuggerView(second)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(GestureDetector), findsNothing);
+
+      // The new debugger is now tracked: writing rebuilds the view.
+      second.write('\x1b[32m');
+      await tester.pump();
+      expect(find.byType(GestureDetector), findsOneWidget);
+    });
   });
 }
