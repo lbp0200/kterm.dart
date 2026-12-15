@@ -43,4 +43,21 @@ void main() {
     terminal.write('X');
     expect(terminal.hyperlinks.values.single, equals('https://dart.dev'));
   });
+
+  test('DECSC/DECRC restores the active hyperlink', () {
+    terminal.write('\x1b]8;;https://dart.dev\x1b\\');
+    final hyperlinkId = terminal.cursor.hyperlinkId;
+    expect(hyperlinkId, isNot(equals(0)));
+
+    terminal.write('\x1b7');
+    terminal.write('\x1b]8;;\x1b\\');
+    expect(terminal.cursor.hyperlinkId, equals(0));
+
+    terminal.write('\x1b8');
+    expect(terminal.cursor.hyperlinkId, equals(hyperlinkId));
+
+    terminal.write('X');
+    expect(terminal.buffer.lines[0].createCellData(0).hyperlinkId,
+        equals(hyperlinkId));
+  });
 }

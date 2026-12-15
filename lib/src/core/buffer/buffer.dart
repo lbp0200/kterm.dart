@@ -436,6 +436,7 @@ class Buffer {
     terminal.cursor.attrs = _savedCursorStyle.attrs;
     terminal.cursor.setUnderlineStyle(_savedCursorStyle.underlineStyle);
     terminal.cursor.underlineColor = _savedCursorStyle.underlineColor;
+    terminal.cursor.hyperlinkId = _savedCursorStyle.hyperlinkId;
     charset.restore();
   }
 
