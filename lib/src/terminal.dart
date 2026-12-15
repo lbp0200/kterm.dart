@@ -1749,6 +1749,7 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
         // Use setUnderlineStyle to ensure attrs underline bit is synced
         _cursorStyle.setUnderlineStyle(saved.underlineStyle);
         _cursorStyle.underlineColor = saved.underlineColor;
+        _cursorStyle.hyperlinkId = saved.hyperlinkId;
       }
     }
   }

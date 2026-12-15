@@ -23,4 +23,17 @@ void main() {
     terminal.write('\x1b]30101;pop\x1b\\');
     expect(terminal.cursor.foreground, isNot(equals(0)));
   });
+
+  test('OSC 30001/30101 push/pop preserves the active hyperlink', () {
+    terminal.write('\x1b]8;;https://dart.dev\x1b\\');
+    final hyperlinkId = terminal.cursor.hyperlinkId;
+    expect(hyperlinkId, isNot(equals(0)));
+
+    terminal.write('\x1b]30001;push\x1b\\');
+    terminal.write('\x1b]8;;\x1b\\');
+    expect(terminal.cursor.hyperlinkId, equals(0));
+
+    terminal.write('\x1b]30101;pop\x1b\\');
+    expect(terminal.cursor.hyperlinkId, equals(hyperlinkId));
+  });
 }
